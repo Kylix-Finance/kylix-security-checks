@@ -47,6 +47,7 @@ export function checkHistory(index, trustedHead = null) {
     openCampaigns: [...scopes].filter(([, s]) => s === 'open').map(([id]) => id),
     cancelledCampaigns: [...scopes].filter(([, s]) => s === 'cancelled').map(([id]) => id),
     withdrawn: Object.fromEntries(withdrawn),
+    scopes: Object.fromEntries(index.entries.filter(e => e.kind === 'scope').map(e => [e.campaignId, e.artifact])),
     artifacts: Object.fromEntries(index.entries.filter(e => e.kind === 'report').map(e => [e.reportId, e.artifact]))
   }
 }

@@ -109,10 +109,14 @@ export async function verifyEvidence(manifestBytes, policy, adapters = {}) {
   const kept = await from('history')
   if (!kept.value) dimensions.history = unknown('archive and checkpoint', kept.missing ?? 'No archive was given')
   else {
-    const { freshness, current, withdrawn, artifacts, problems = 0 } = kept.value
+    const { freshness, current, withdrawn, scopes, artifacts, problems = 0 } = kept.value
+    // In the order of publication, so the place of this report and the one before it are known.
+    const manifests = Object.values(artifacts), place = Object.keys(artifacts).indexOf(manifest.reportId)
     const reason = freshness.status !== 'match' ? freshness.reason
       : withdrawn[manifest.reportId] ? `Withdrawn: ${withdrawn[manifest.reportId]}`
         : artifacts[manifest.reportId] !== digest(manifestBytes) ? 'The archive does not hold this report'
+          : scopes[manifest.campaignId] !== manifest.catalogDigest ? 'The archive holds another scope for this report'
+          : manifest.sequence !== place + 1 || manifest.previousManifestDigest !== (manifests[place - 1] ?? null) ? 'The report names another place in the history'
           : current !== manifest.reportId ? `A newer report is current: ${current}` : null
     // A withdrawal still counts when some other file of the archive is damaged.
     if (freshness.status === 'match' && !reason && problems) dimensions.history = unknown('archive and checkpoint', `${problems} archive files are missing or damaged`)
