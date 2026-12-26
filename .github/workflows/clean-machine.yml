@@ -3,6 +3,8 @@
 name: Clean machine
 on:
   workflow_dispatch:
+    inputs:
+      report: { description: "Official report ID, or empty to check only the repository", required: false }
   push:
 permissions: {}
 jobs:
@@ -19,3 +21,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version-file: start/.node-version, token: '' }
       - run: bash start/test/clean-machine.sh "$GITHUB_SHA"
+      - if: inputs.report
+        env: { REPORT: "${{ inputs.report }}" }
+        run: bash start/test/official-report.sh "$REPORT" "$GITHUB_SHA"

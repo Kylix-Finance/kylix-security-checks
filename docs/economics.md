@@ -1,6 +1,6 @@
 # How losses are calculated
 
-**Status: nobody outside the build has confirmed these definitions against the approved accounting.** Until then they describe the replay only.
+**Status: no person outside the build team has confirmed these definitions.** They describe the replay only.
 
 | Value | Definition |
 | --- | --- |

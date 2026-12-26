@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "campaignId": "HUB-SYNTHETIC-PILOT",
+  "campaignId": "HUB-CHECK-1",
   "network": {
     "chainId": "420420419",
     "genesis": "68d56f15f85d3136970ec16946040bc1752654e906147f7e43e9d539d7c3de2f"
@@ -10,7 +10,7 @@
   },
   "expiry": {
     "maxAgeDays": 30,
-    "approval": "proposed"
+    "approval": "approved"
   },
   "controls": [
     {
