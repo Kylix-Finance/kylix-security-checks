@@ -1,0 +1,312 @@
+{
+  "schemaVersion": 1,
+  "chainId": "420420419",
+  "reads": [
+    {
+      "component": "code-core-administration",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0xb4d389c7c1c5c822b1d28af854f7d8612fa4864a"
+    },
+    {
+      "component": "code-core-claims",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0xc61b77315cb92cefb0b191ebd75e3109f299ab4b"
+    },
+    {
+      "component": "code-core-math",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0x27ddb8d7ee6958baff0eedfb9c7c97f50b773964"
+    },
+    {
+      "component": "code-core-operations",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0x177fe8728e173a40eee179de77df5cb35e569b77"
+    },
+    {
+      "component": "code-core-preferences",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0x21b895015f987777ac019db756cd2a459be53885"
+    },
+    {
+      "component": "code-core-risk-configuration",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0xd4d6471c01cd8c814c563d8ab4235fb22983fb18"
+    },
+    {
+      "component": "code-core-settlement",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0x3337971e0c9a726f15dd14165b5164d407fb4bdf"
+    },
+    {
+      "component": "code-core-settlement-math",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0x23bdb356619c97f8c795cd2f64a32b3d3f55ea99"
+    },
+    {
+      "component": "code-kylix-lens",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0x5b131512e2ed04680b663e6b23c06469cf3c7afe"
+    },
+    {
+      "component": "code-lender-forwarder-v2",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0x601bafc8a69286c242fa7482ca54df44f797c6eb"
+    },
+    {
+      "component": "code-lending-core",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131"
+    },
+    {
+      "component": "code-lending-core-implementation",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0xb043d2a2e20ea447e86d78203e5f3181b5f1264b"
+    },
+    {
+      "component": "code-lending-core-lender-forwarding",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0xf57e03b76d9e336fce0d64c49a5ecab598f37554"
+    },
+    {
+      "component": "code-lens-bad-debt",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0xbd7a08eeeb44df8f796ae33832bb3d43cbdac0f9"
+    },
+    {
+      "component": "code-lens-valuation",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0x5c6b49fdbfb3db289cf23f9de952058a47ddcfce"
+    },
+    {
+      "component": "code-oracle-router",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0x1c1d781d7c810d1864a178191ccaca586c67745b"
+    },
+    {
+      "component": "code-price-source-pull",
+      "category": "oracle-policy",
+      "kind": "code",
+      "address": "0xc233c28e2f557700abd074b9878d55fd3d3c5ac9"
+    },
+    {
+      "component": "code-price-source-push",
+      "category": "oracle-policy",
+      "kind": "code",
+      "address": "0x55fbe00286ea08e6dc9a9baf1564f12c809b9d40"
+    },
+    {
+      "component": "code-settlement-lens",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0x3390f464861f1ad782bc8df13135d76431ee4a2c"
+    },
+    {
+      "component": "code-terminal-lens",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0xc39a6a894d9e6892b125417ed63bd2b0d51627c0"
+    },
+    {
+      "component": "code-timelock-controller",
+      "category": "contract-code",
+      "kind": "code",
+      "address": "0xdad092cecf12c0ef4a52fb0be763dc90a9b1fd87"
+    },
+    {
+      "component": "core-active-implementation",
+      "category": "contract-code",
+      "kind": "storage",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "slot": "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc"
+    },
+    {
+      "component": "core-authorities",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "data": "0x2b0d1816"
+    },
+    {
+      "component": "core-config-version",
+      "category": "risk-parameters",
+      "kind": "call",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "data": "0x54fd4d50",
+      "words": [
+        0,
+        2
+      ]
+    },
+    {
+      "component": "core-guardians",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "data": "0x5a81d4ba"
+    },
+    {
+      "component": "core-oracle-router",
+      "category": "oracle-policy",
+      "kind": "call",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "data": "0x55a29e91"
+    },
+    {
+      "component": "core-pause-mode",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "data": "0x229b04bf"
+    },
+    {
+      "component": "router-governor",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0x1c1d781d7c810d1864a178191ccaca586c67745b",
+      "data": "0x0c340a24"
+    },
+    {
+      "component": "router-pending-governor",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0x1c1d781d7c810d1864a178191ccaca586c67745b",
+      "data": "0xe3056a34"
+    },
+    {
+      "component": "timelock-canceller-anyone",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xdad092cecf12c0ef4a52fb0be763dc90a9b1fd87",
+      "data": "0x91d14854fd643c72710c63c0180259aba6b2d05451e3591a24e58b62239378085726f7830000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "component": "timelock-canceller-governance",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xdad092cecf12c0ef4a52fb0be763dc90a9b1fd87",
+      "data": "0x91d14854fd643c72710c63c0180259aba6b2d05451e3591a24e58b62239378085726f783000000000000000000000000ecee4886d0918423146bf5612359cf00243158df"
+    },
+    {
+      "component": "timelock-canceller-itself",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xdad092cecf12c0ef4a52fb0be763dc90a9b1fd87",
+      "data": "0x91d14854fd643c72710c63c0180259aba6b2d05451e3591a24e58b62239378085726f783000000000000000000000000dad092cecf12c0ef4a52fb0be763dc90a9b1fd87"
+    },
+    {
+      "component": "timelock-default-admin-anyone",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xdad092cecf12c0ef4a52fb0be763dc90a9b1fd87",
+      "data": "0x91d1485400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "component": "timelock-default-admin-governance",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xdad092cecf12c0ef4a52fb0be763dc90a9b1fd87",
+      "data": "0x91d148540000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ecee4886d0918423146bf5612359cf00243158df"
+    },
+    {
+      "component": "timelock-default-admin-itself",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xdad092cecf12c0ef4a52fb0be763dc90a9b1fd87",
+      "data": "0x91d148540000000000000000000000000000000000000000000000000000000000000000000000000000000000000000dad092cecf12c0ef4a52fb0be763dc90a9b1fd87"
+    },
+    {
+      "component": "timelock-delay",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xdad092cecf12c0ef4a52fb0be763dc90a9b1fd87",
+      "data": "0xf27a0c92"
+    },
+    {
+      "component": "timelock-executor-anyone",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xdad092cecf12c0ef4a52fb0be763dc90a9b1fd87",
+      "data": "0x91d14854d8aa0f3194971a2a116679f7c2090f6939c8d4e01a2a8d7e41d55e5351469e630000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "component": "timelock-executor-governance",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xdad092cecf12c0ef4a52fb0be763dc90a9b1fd87",
+      "data": "0x91d14854d8aa0f3194971a2a116679f7c2090f6939c8d4e01a2a8d7e41d55e5351469e63000000000000000000000000ecee4886d0918423146bf5612359cf00243158df"
+    },
+    {
+      "component": "timelock-executor-itself",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xdad092cecf12c0ef4a52fb0be763dc90a9b1fd87",
+      "data": "0x91d14854d8aa0f3194971a2a116679f7c2090f6939c8d4e01a2a8d7e41d55e5351469e63000000000000000000000000dad092cecf12c0ef4a52fb0be763dc90a9b1fd87"
+    },
+    {
+      "component": "timelock-proposer-anyone",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xdad092cecf12c0ef4a52fb0be763dc90a9b1fd87",
+      "data": "0x91d14854b09aa5aeb3702cfd50b6b62bc4532604938f21248a27a1d5ca736082b6819cc10000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "component": "timelock-proposer-governance",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xdad092cecf12c0ef4a52fb0be763dc90a9b1fd87",
+      "data": "0x91d14854b09aa5aeb3702cfd50b6b62bc4532604938f21248a27a1d5ca736082b6819cc1000000000000000000000000ecee4886d0918423146bf5612359cf00243158df"
+    },
+    {
+      "component": "timelock-proposer-itself",
+      "category": "authorities",
+      "kind": "call",
+      "address": "0xdad092cecf12c0ef4a52fb0be763dc90a9b1fd87",
+      "data": "0x91d14854b09aa5aeb3702cfd50b6b62bc4532604938f21248a27a1d5ca736082b6819cc1000000000000000000000000dad092cecf12c0ef4a52fb0be763dc90a9b1fd87"
+    },
+    {
+      "component": "usdc-limits",
+      "category": "caps",
+      "kind": "call",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "data": "0xbbe4f6db0000000000000000000000000000053900000000000000000000000001200000",
+      "words": [
+        18,
+        5
+      ]
+    },
+    {
+      "component": "usdc-oracle-policy",
+      "category": "oracle-policy",
+      "kind": "call",
+      "address": "0x1c1d781d7c810d1864a178191ccaca586c67745b",
+      "data": "0xd6dbaf580000000000000000000000000000053900000000000000000000000001200000"
+    },
+    {
+      "component": "usdc-risk-parameters",
+      "category": "risk-parameters",
+      "kind": "call",
+      "address": "0xa6baaabb945fd417928c408f0572e02ef5089131",
+      "data": "0xbbe4f6db0000000000000000000000000000053900000000000000000000000001200000",
+      "words": [
+        3,
+        15
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "$id": "finding.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["schemaVersion", "id", "controls", "impact", "severity", "severityReason", "status", "affectedRevision", "fixedRevision", "before", "after", "reviews", "deployment", "acceptance", "disclosedAt"],
+  "$defs": {
+    "run": {
+      "type": "object", "additionalProperties": false,
+      "required": ["revision", "caseDigest", "inputDigest", "seed", "harnessDigest", "expected", "result", "outputDigest"],
+      "properties": {
+        "revision": { "$ref": "common.json#/$defs/revision" },
+        "caseDigest": { "$ref": "common.json#/$defs/sha256" },
+        "inputDigest": { "$ref": "common.json#/$defs/sha256" },
+        "seed": { "anyOf": [{ "$ref": "common.json#/$defs/amount" }, { "type": "null" }] },
+        "harnessDigest": { "$ref": "common.json#/$defs/sha256" },
+        "expected": { "$ref": "common.json#/$defs/text" },
+        "result": { "enum": ["passed", "failed"] },
+        "outputDigest": { "$ref": "common.json#/$defs/sha256" }
+      }
+    }
+  },
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^KYLIX-20[0-9]{2}-[0-9]{3}$" },
+    "controls": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "common.json#/$defs/controlId" } },
+    "impact": { "$ref": "common.json#/$defs/text" },
+    "severity": { "enum": ["low", "medium", "high", "critical"] },
+    "severityReason": { "$ref": "common.json#/$defs/text" },
+    "status": { "enum": ["confirmed", "fixed-awaiting-verification", "release-verified", "accepted-risk", "reopened"] },
+    "affectedRevision": { "$ref": "common.json#/$defs/revision" },
+    "fixedRevision": { "anyOf": [{ "$ref": "common.json#/$defs/revision" }, { "type": "null" }] },
+    "before": { "anyOf": [{ "$ref": "#/$defs/run" }, { "type": "null" }] },
+    "after": { "anyOf": [{ "$ref": "#/$defs/run" }, { "type": "null" }] },
+    "reviews": { "type": "array", "uniqueItems": true, "items": { "enum": ["internal", "ai-assisted", "founder-approval", "external"] } },
+    "deployment": {
+      "anyOf": [{ "type": "null" }, {
+        "type": "object", "additionalProperties": false, "required": ["revision", "evidenceDigest", "integratedRerunDigest", "receipts", "verifiedAt"],
+        "properties": {
+          "revision": { "$ref": "common.json#/$defs/revision" },
+          "evidenceDigest": { "$ref": "common.json#/$defs/sha256" },
+          "integratedRerunDigest": { "$ref": "common.json#/$defs/sha256" },
+          "receipts": { "enum": ["reconciled", "not-applicable"] },
+          "verifiedAt": { "$ref": "common.json#/$defs/time" }
+        }
+      }]
+    },
+    "acceptance": {
+      "anyOf": [{ "type": "null" }, {
+        "type": "object", "additionalProperties": false, "required": ["reason", "acceptedAt", "reviewBy"],
+        "properties": { "reason": { "$ref": "common.json#/$defs/text" }, "acceptedAt": { "$ref": "common.json#/$defs/time" }, "reviewBy": { "$ref": "common.json#/$defs/time" } }
+      }]
+    },
+    "disclosedAt": { "anyOf": [{ "$ref": "common.json#/$defs/time" }, { "type": "null" }] }
+  }
+}

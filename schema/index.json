@@ -1,0 +1,113 @@
+{
+  "$id": "index.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "entries"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sequence",
+          "kind",
+          "campaignId",
+          "reportId",
+          "artifact",
+          "files",
+          "supersedes",
+          "reason",
+          "recordedAt",
+          "previous"
+        ],
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "enum": [
+              "scope",
+              "report",
+              "cancellation",
+              "withdrawal"
+            ]
+          },
+          "campaignId": {
+            "$ref": "common.json#/$defs/campaignId"
+          },
+          "reportId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^HUB-R[0-9]{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "artifact": {
+            "anyOf": [
+              {
+                "$ref": "common.json#/$defs/sha256"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "files": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "common.json#/$defs/sha256"
+            }
+          },
+          "supersedes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^HUB-R[0-9]{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "common.json#/$defs/text"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recordedAt": {
+            "$ref": "common.json#/$defs/time"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "common.json#/$defs/sha256"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "genesis": "68d56f15f85d3136970ec16946040bc1752654e906147f7e43e9d539d7c3de2f",
+  "publishers": [
+    { "account": "14TZ3jEydX9CBPKH54kE26GF82y3nXnx9umB1N14sjdwKNxi", "fromBlock": 24882357, "untilBlock": null }
+  ],
+  "workflow": null,
+  "checkpoint": null,
+  "confirmedReviews": [],
+  "maxHeadAgeSeconds": 180,
+  "maxAssessmentAgeDays": 30
+}

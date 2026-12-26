@@ -1,0 +1,57 @@
+{
+  "$id": "catalog.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object", "additionalProperties": false,
+  "required": ["schemaVersion", "campaignId", "network", "revisions", "expiry", "controls", "cases"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "campaignId": { "$ref": "common.json#/$defs/campaignId" },
+    "network": {
+      "type": "object", "additionalProperties": false, "required": ["chainId", "genesis"],
+      "properties": { "chainId": { "const": "420420419" }, "genesis": { "const": "68d56f15f85d3136970ec16946040bc1752654e906147f7e43e9d539d7c3de2f" } }
+    },
+    "revisions": {
+      "type": "object", "additionalProperties": false, "required": ["contracts", "runner"],
+      "properties": { "contracts": { "$ref": "common.json#/$defs/revision" }, "runner": { "$ref": "common.json#/$defs/sha256" } }
+    },
+    "expiry": {
+      "type": "object", "additionalProperties": false, "required": ["maxAgeDays", "approval"],
+      "properties": { "maxAgeDays": { "type": "integer", "minimum": 1, "maximum": 30 }, "approval": { "enum": ["proposed", "approved"] } }
+    },
+    "controls": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "priority", "question", "expectation", "requiredEvidence", "dependencies"],
+        "properties": {
+          "id": { "$ref": "common.json#/$defs/controlId" },
+          "priority": { "enum": ["P0", "P1"] },
+          "question": { "$ref": "common.json#/$defs/text" },
+          "expectation": { "$ref": "common.json#/$defs/text" },
+          "requiredEvidence": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "common.json#/$defs/evidenceKind" } },
+          "dependencies": {
+            "type": "array", "minItems": 1, "uniqueItems": true,
+            "items": { "enum": ["contract-code", "oracle-policy", "risk-parameters", "caps", "authorities", "wallet-build", "service-configuration"] }
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "controls", "title", "expected", "evidenceKind", "reproducibility", "dependsOn", "fixture"],
+        "properties": {
+          "id": { "$ref": "common.json#/$defs/caseId" },
+          "controls": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "common.json#/$defs/controlId" } },
+          "title": { "$ref": "common.json#/$defs/text" },
+          "expected": { "$ref": "common.json#/$defs/text" },
+          "evidenceKind": { "$ref": "common.json#/$defs/evidenceKind" },
+          "reproducibility": { "$ref": "common.json#/$defs/reproducibility" },
+          "dependsOn": { "type": "array", "uniqueItems": true, "items": { "$ref": "common.json#/$defs/caseId" } },
+          "fixture": { "$ref": "common.json#/$defs/file" }
+        }
+      }
+    }
+  }
+}

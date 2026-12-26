@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "HUB-SAME-ASSET-DEPEG",
+  "model": "same-asset-reprice",
+  "input": {
+    "asset": "usdc",
+    "decimals": 6,
+    "supplied": "500000",
+    "debt": "30000",
+    "collateral": "40000",
+    "priceDecimals": 2,
+    "prices": [
+      "100",
+      "90",
+      "60",
+      "10"
+    ]
+  },
+  "assert": {
+    "runs": [
+      {
+        "price": "100",
+        "lenderValue": "500000",
+        "outcome": {
+          "grossShortfall": "0",
+          "residualShortfall": "0"
+        }
+      },
+      {
+        "price": "90",
+        "lenderValue": "450000",
+        "outcome": {
+          "grossShortfall": "0",
+          "residualShortfall": "0"
+        }
+      },
+      {
+        "price": "60",
+        "lenderValue": "300000",
+        "outcome": {
+          "grossShortfall": "0",
+          "residualShortfall": "0"
+        }
+      },
+      {
+        "price": "10",
+        "lenderValue": "50000",
+        "outcome": {
+          "grossShortfall": "0",
+          "residualShortfall": "0"
+        }
+      }
+    ]
+  }
+}

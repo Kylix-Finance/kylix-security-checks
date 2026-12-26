@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "id": "HUB-REPAY-WITHOUT-PRICE",
+  "model": "price-gate",
+  "input": {
+    "limits": {
+      "maxAgeSeconds": 120,
+      "futureToleranceSeconds": 0,
+      "maxSkewSeconds": 60,
+      "maxDeviationPpm": 5000
+    },
+    "steps": [
+      {
+        "step": "one feed missing",
+        "now": 1000,
+        "feeds": [
+          {
+            "price": "1000000",
+            "timestamp": 990
+          },
+          null
+        ]
+      },
+      {
+        "step": "age exactly at the limit",
+        "now": 1110,
+        "feeds": [
+          {
+            "price": "1000000",
+            "timestamp": 990
+          },
+          {
+            "price": "1000000",
+            "timestamp": 1000
+          }
+        ]
+      },
+      {
+        "step": "one second too old",
+        "now": 1111,
+        "feeds": [
+          {
+            "price": "1000000",
+            "timestamp": 990
+          },
+          {
+            "price": "1000000",
+            "timestamp": 1000
+          }
+        ]
+      },
+      {
+        "step": "both feeds 30 days old",
+        "now": 2593000,
+        "feeds": [
+          {
+            "price": "1000000",
+            "timestamp": 990
+          },
+          {
+            "price": "1000000",
+            "timestamp": 990
+          }
+        ]
+      },
+      {
+        "step": "timestamp in the future",
+        "now": 1000,
+        "feeds": [
+          {
+            "price": "1000000",
+            "timestamp": 1001
+          },
+          {
+            "price": "1000000",
+            "timestamp": 990
+          }
+        ]
+      },
+      {
+        "step": "timestamps too far apart",
+        "now": 1000,
+        "feeds": [
+          {
+            "price": "1000000",
+            "timestamp": 1000
+          },
+          {
+            "price": "1000000",
+            "timestamp": 939
+          }
+        ]
+      },
+      {
+        "step": "both feeds recovered",
+        "now": 2593100,
+        "feeds": [
+          {
+            "price": "1000000",
+            "timestamp": 2593090
+          },
+          {
+            "price": "1000000",
+            "timestamp": 2593080
+          }
+        ]
+      }
+    ]
+  },
+  "assert": {
+    "steps": [
+      {
+        "usable": false,
+        "reason": "source-unavailable",
+        "allowed": [
+          "repay",
+          "supply",
+          "withdraw-without-debt"
+        ]
+      },
+      {
+        "usable": true,
+        "reason": null
+      },
+      {
+        "usable": false,
+        "reason": "stale",
+        "allowed": [
+          "repay",
+          "supply",
+          "withdraw-without-debt"
+        ]
+      },
+      {
+        "usable": false,
+        "reason": "stale",
+        "allowed": [
+          "repay",
+          "supply",
+          "withdraw-without-debt"
+        ]
+      },
+      {
+        "usable": false,
+        "reason": "future-timestamp",
+        "allowed": [
+          "repay",
+          "supply",
+          "withdraw-without-debt"
+        ]
+      },
+      {
+        "usable": false,
+        "reason": "timestamp-skew",
+        "allowed": [
+          "repay",
+          "supply",
+          "withdraw-without-debt"
+        ]
+      },
+      {
+        "usable": true,
+        "reason": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "id": "HUB-SETTLEMENT-DELAY",
+  "model": "settlement-delay",
+  "input": {
+    "debtAsset": "synthetic-stable",
+    "decimals": 18,
+    "loans": 2,
+    "collateralPerLoan": "100000000000000000000000",
+    "debtPerLoan": "65000000000000000000000",
+    "supplied": "200000000000000000000000",
+    "liquidationThresholdPpm": 750000,
+    "bonusPpm": 80000,
+    "settlementUnit": "1000000000000000000",
+    "price": {
+      "start": "100",
+      "end": "60",
+      "scale": "100",
+      "minutes": 60
+    },
+    "keepers": [
+      {
+        "fromMinute": 0,
+        "amount": "100000000000000000000000"
+      },
+      {
+        "fromMinute": 61,
+        "amount": "55556000000000000000000"
+      }
+    ],
+    "untilMinute": 61,
+    "serviceRestoredAt": [
+      0,
+      5,
+      15,
+      30,
+      60
+    ],
+    "reserves": []
+  },
+  "assert": {
+    "runs": [
+      {
+        "serviceRestoredAt": 0,
+        "firstSettlementAt": 21,
+        "firstFundingDelayAt": 58,
+        "paid": "113750000000000000000000",
+        "remainingDebt": "16250000000000000000000",
+        "outcome": {
+          "residualShortfall": "0"
+        }
+      },
+      {
+        "serviceRestoredAt": 5,
+        "firstSettlementAt": 21,
+        "firstFundingDelayAt": 58,
+        "paid": "113750000000000000000000",
+        "remainingDebt": "16250000000000000000000",
+        "outcome": {
+          "residualShortfall": "0"
+        }
+      },
+      {
+        "serviceRestoredAt": 15,
+        "firstSettlementAt": 21,
+        "firstFundingDelayAt": 58,
+        "paid": "113750000000000000000000",
+        "remainingDebt": "16250000000000000000000",
+        "outcome": {
+          "residualShortfall": "0"
+        }
+      },
+      {
+        "serviceRestoredAt": 30,
+        "firstSettlementAt": 30,
+        "firstFundingDelayAt": 53,
+        "paid": "113750000000000000000000",
+        "remainingDebt": "16250000000000000000000",
+        "outcome": {
+          "residualShortfall": "0"
+        }
+      },
+      {
+        "serviceRestoredAt": 60,
+        "firstSettlementAt": 60,
+        "firstFundingDelayAt": 60,
+        "paid": "111112000000000000000000",
+        "remainingDebt": "0",
+        "outcome": {
+          "residualShortfall": "18888000000000000000000"
+        }
+      }
+    ]
+  }
+}

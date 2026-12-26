@@ -1,0 +1,20 @@
+{
+  "$id": "ai-review.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "family", "version", "scope", "policyDigest", "revision", "reviewedAt", "runId", "disposition", "unconfirmed", "provider"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "family": { "$ref": "common.json#/$defs/text" },
+    "version": { "anyOf": [{ "$ref": "common.json#/$defs/text" }, { "type": "null" }] },
+    "scope": { "$ref": "common.json#/$defs/text" },
+    "policyDigest": { "$ref": "common.json#/$defs/sha256" },
+    "revision": { "$ref": "common.json#/$defs/revision" },
+    "reviewedAt": { "$ref": "common.json#/$defs/time" },
+    "runId": { "type": "string", "pattern": "^[0-9A-Za-z-]{1,60}$" },
+    "disposition": { "enum": ["accepted", "changes-requested", "inconclusive"] },
+    "unconfirmed": { "type": "integer", "minimum": 0 },
+    "provider": { "anyOf": [{ "$ref": "common.json#/$defs/sha256" }, { "type": "null" }] }
+  }
+}

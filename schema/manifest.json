@@ -1,0 +1,160 @@
+{
+  "$id": "manifest.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "reportId",
+    "campaignId",
+    "sequence",
+    "previousManifestDigest",
+    "catalogDigest",
+    "attempts",
+    "run",
+    "sourceRevision",
+    "release",
+    "runIds",
+    "observedAt",
+    "validUntil",
+    "limitations",
+    "files"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "reportId": {
+      "type": "string",
+      "pattern": "^HUB-R[0-9]{4}$"
+    },
+    "campaignId": {
+      "$ref": "common.json#/$defs/campaignId"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "previousManifestDigest": {
+      "anyOf": [
+        {
+          "$ref": "common.json#/$defs/sha256"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "catalogDigest": {
+      "$ref": "common.json#/$defs/sha256"
+    },
+    "attempts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "digest"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "digest": {
+          "$ref": "common.json#/$defs/sha256"
+        }
+      }
+    },
+    "run": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "startBlock",
+            "endBlock"
+          ],
+          "properties": {
+            "startBlock": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "endBlock": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sourceRevision": {
+      "$ref": "common.json#/$defs/revision"
+    },
+    "release": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "component",
+          "category",
+          "value"
+        ],
+        "properties": {
+          "component": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,60}$"
+          },
+          "category": {
+            "enum": [
+              "contract-code",
+              "oracle-policy",
+              "risk-parameters",
+              "caps",
+              "authorities",
+              "wallet-build",
+              "service-configuration"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        }
+      }
+    },
+    "runIds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9A-Za-z-]{1,60}$"
+      }
+    },
+    "observedAt": {
+      "$ref": "common.json#/$defs/time"
+    },
+    "validUntil": {
+      "$ref": "common.json#/$defs/time"
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "common.json#/$defs/text"
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "common.json#/$defs/file"
+      }
+    }
+  }
+}

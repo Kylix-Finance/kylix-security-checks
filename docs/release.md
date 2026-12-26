@@ -1,0 +1,35 @@
+# Releasing a report
+
+Repeat this for every app or contract release, a configuration change, a relevant incident, and before a cap increase.
+
+1. Update `catalog/source.json`, run `npm run build` and `npm test`, and get the change reviewed.
+2. Publish the scope on Hub. See [Publishing a record on Hub](hub-publication.md).
+3. Record the scope in the archive with `publish()`, then start the `Assess Hub` workflow with the scope digest. The workflow reads its own start and end block, runs the cases itself and accepts no results from outside.
+4. The files of a run are public as soon as the workflow uploads them, also when a case fails. They hold only the replayed models and values read from Hub. Never add a private file or value to the workflow. A second person inspects every file, and the financial results need an independent review, before the release approver lists the report as official.
+5. Store the files with `stage()`, in the archive and in a second place. Readers still see the previous report as current.
+6. Publish the report record on Hub and check it with `verifyReceipt()`. Then add the report to the archive with `publish()`. It refuses a record that is missing or not final.
+7. Run `node src/reconcile.mjs --release REPORT_ID --archive DIR --state FILE`. It lists what is open and who owns it.
+8. Keep the new checkpoint outside the archive, in at least two places.
+
+Never delete a failed or interrupted run from the archive. GitHub removes workflow files after a time, so copy them to the archive first. If a run stops without a report, keep its files. You can run again under the same scope. To give up the scope, record a cancellation with the reason, which closes it. Reasons for cancellations and withdrawals are public, so check them for private information first.
+
+## AI reviews
+
+Record each AI review with `schema/ai-review.json`: model, version as the provider returned it, scope, revision, date and result. `src/ai-review.mjs` marks it as reported by the team unless someone checked a provider receipt. Suggestions that nobody confirmed are counted apart from findings.
+
+## If a file or key may be compromised
+
+1. Stop publishing and keep all files as they are.
+2. Add a withdrawal with the reason. The old report stays visible in the history.
+3. Confirm any new publisher through governance. In `policy/trust.json`, end the old publisher's block range and add the new one. Do not delete the old range, because old records still need it.
+4. Publish a corrected report that names the one it replaces.
+
+## Restoring the archive
+
+`restore()` in `src/archive.mjs` rebuilds the archive from several copies. It uses the longest history that matches the checkpoint, so a later withdrawal is kept, and takes each file from the first copy where its digest is right. It stops when no checkpoint is given or when the copies disagree.
+
+If `publish()` was killed, `index.lock` can remain in the archive. Remove it only when no publication is running.
+
+## Outside reviews
+
+After checking a review with its publisher, add `{ "recordDigest": "…" }` to `confirmedReviews` in `policy/trust.json`. It is the digest of the whole review record in canonical JSON. Any later change to its scope, versions or findings needs a new confirmation.

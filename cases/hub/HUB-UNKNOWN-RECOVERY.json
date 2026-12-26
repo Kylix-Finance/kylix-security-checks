@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "HUB-UNKNOWN-RECOVERY",
+  "model": "accounting",
+  "input": {
+    "assetId": "synthetic-stable",
+    "decimals": 0,
+    "claims": [
+      {
+        "id": "lenders",
+        "amount": "100"
+      }
+    ],
+    "recoveries": [
+      {
+        "id": "collateral",
+        "amount": null
+      }
+    ],
+    "costs": [],
+    "reserves": []
+  },
+  "assert": {
+    "outcome": {
+      "grossShortfall": null,
+      "residualShortfall": null,
+      "absorbedBy": null
+    }
+  }
+}

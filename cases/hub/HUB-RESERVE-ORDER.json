@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "HUB-RESERVE-ORDER",
+  "model": "accounting",
+  "input": {
+    "assetId": "synthetic-stable",
+    "decimals": 0,
+    "claims": [
+      {
+        "id": "lenders",
+        "amount": "100"
+      }
+    ],
+    "recoveries": [
+      {
+        "id": "collateral",
+        "amount": "93"
+      }
+    ],
+    "costs": [],
+    "reserves": [
+      {
+        "id": "reserve",
+        "layer": "protocol-reserve",
+        "amount": "2",
+        "allocated": true
+      }
+    ]
+  },
+  "assert": {
+    "outcome": {
+      "grossShortfall": "7",
+      "reservesUsed": "2",
+      "residualShortfall": "5"
+    }
+  }
+}

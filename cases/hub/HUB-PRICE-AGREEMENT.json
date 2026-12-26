@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "id": "HUB-PRICE-AGREEMENT",
+  "model": "price-gate",
+  "input": {
+    "limits": {
+      "maxAgeSeconds": 120,
+      "futureToleranceSeconds": 0,
+      "maxSkewSeconds": 60,
+      "maxDeviationPpm": 5000
+    },
+    "steps": [
+      {
+        "step": "both feeds fresh and close",
+        "now": 1000,
+        "feeds": [
+          {
+            "price": "1000000",
+            "timestamp": 990
+          },
+          {
+            "price": "1001000",
+            "timestamp": 980
+          }
+        ]
+      },
+      {
+        "step": "difference exactly at the limit",
+        "now": 1000,
+        "feeds": [
+          {
+            "price": "1000000",
+            "timestamp": 990
+          },
+          {
+            "price": "1005000",
+            "timestamp": 990
+          }
+        ]
+      },
+      {
+        "step": "one step above the limit",
+        "now": 1000,
+        "feeds": [
+          {
+            "price": "1000000",
+            "timestamp": 990
+          },
+          {
+            "price": "1005001",
+            "timestamp": 990
+          }
+        ]
+      },
+      {
+        "step": "large disagreement",
+        "now": 1000,
+        "feeds": [
+          {
+            "price": "790000",
+            "timestamp": 990
+          },
+          {
+            "price": "1000000",
+            "timestamp": 990
+          }
+        ]
+      }
+    ]
+  },
+  "assert": {
+    "steps": [
+      {
+        "usable": true,
+        "low": "1000000",
+        "high": "1001000"
+      },
+      {
+        "usable": true,
+        "low": "1000000",
+        "high": "1005000"
+      },
+      {
+        "usable": false,
+        "reason": "sources-disagree",
+        "allowed": [
+          "repay",
+          "supply",
+          "withdraw-without-debt"
+        ]
+      },
+      {
+        "usable": false,
+        "reason": "sources-disagree"
+      }
+    ]
+  }
+}

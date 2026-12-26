@@ -1,0 +1,423 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "HUB-SYNTHETIC-PILOT",
+  "network": {
+    "chainId": "420420419",
+    "genesis": "68d56f15f85d3136970ec16946040bc1752654e906147f7e43e9d539d7c3de2f"
+  },
+  "revisions": {
+    "contracts": "ee050c3e30372e6af4e3a7d91bc84529cbf3bcaf"
+  },
+  "expiry": {
+    "maxAgeDays": 30,
+    "approval": "proposed"
+  },
+  "controls": [
+    {
+      "id": "SEC-01",
+      "priority": "P0",
+      "question": "Can I repay when a price is unavailable?",
+      "expectation": "Hub prices match approved valuation rules and independent reference evidence.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "oracle-policy",
+        "contract-code"
+      ]
+    },
+    {
+      "id": "SEC-02",
+      "priority": "P0",
+      "question": "Can I repay when a price is unavailable?",
+      "expectation": "Price outages and recovery are visible, and actions that need no price stay available.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "model",
+        "operator-observation"
+      ],
+      "dependencies": [
+        "oracle-policy",
+        "contract-code",
+        "service-configuration"
+      ]
+    },
+    {
+      "id": "SEC-03",
+      "priority": "P0",
+      "question": "How do borrowing limits, repayment and interest behave?",
+      "expectation": "Each approved debt amount stays within collateral capacity, and a refusal changes nothing.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "contract-code",
+        "risk-parameters",
+        "caps",
+        "oracle-policy"
+      ]
+    },
+    {
+      "id": "SEC-04",
+      "priority": "P0",
+      "question": "Is credit assigned correctly and can I withdraw?",
+      "expectation": "Withdrawals reduce the correct entitlement and respect collateral requirements.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "contract-code",
+        "risk-parameters"
+      ]
+    },
+    {
+      "id": "SEC-05",
+      "priority": "P0",
+      "question": "Is credit assigned correctly and can I withdraw?",
+      "expectation": "Deposit credit matches the assets received and the shares issued.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "contract-code"
+      ]
+    },
+    {
+      "id": "SEC-06",
+      "priority": "P0",
+      "question": "How do borrowing limits, repayment and interest behave?",
+      "expectation": "Repayments and refunds match receipts and the resulting debt.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "contract-code"
+      ]
+    },
+    {
+      "id": "SEC-07",
+      "priority": "P0",
+      "question": "When can liquidation occur and who bears a shortfall?",
+      "expectation": "Healthy positions stay protected, and debt reduction matches the collateral transferred.",
+      "requiredEvidence": [
+        "implementation-fixture"
+      ],
+      "dependencies": [
+        "contract-code",
+        "risk-parameters",
+        "oracle-policy"
+      ]
+    },
+    {
+      "id": "SEC-08",
+      "priority": "P0",
+      "question": "What backs my lending balance?",
+      "expectation": "Accounting stays consistent across external calls and rejected operations.",
+      "requiredEvidence": [
+        "implementation-fixture"
+      ],
+      "dependencies": [
+        "contract-code"
+      ]
+    },
+    {
+      "id": "SEC-09",
+      "priority": "P0",
+      "question": "What backs my lending balance?",
+      "expectation": "Rounding stays within approved asset precision, and remainders are accounted for.",
+      "requiredEvidence": [
+        "implementation-fixture"
+      ],
+      "dependencies": [
+        "contract-code"
+      ]
+    },
+    {
+      "id": "SEC-10",
+      "priority": "P0",
+      "question": "Who can upgrade, pause or change rules?",
+      "expectation": "Administrative changes require the approved authority.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "authorities",
+        "contract-code"
+      ]
+    },
+    {
+      "id": "SEC-11",
+      "priority": "P0",
+      "question": "Who can upgrade, pause or change rules?",
+      "expectation": "Authorized upgrades preserve positions, balances and configuration.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "contract-code",
+        "authorities"
+      ]
+    },
+    {
+      "id": "SEC-12",
+      "priority": "P0",
+      "question": "Does the wallet authorize the intended action?",
+      "expectation": "Token, spender, amount and remaining allowance match the approved action.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "wallet-build",
+        "contract-code"
+      ]
+    },
+    {
+      "id": "SEC-13",
+      "priority": "P0",
+      "question": "Does the wallet authorize the intended action?",
+      "expectation": "Network, target, method, recipient and value match what the user confirmed.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "wallet-build"
+      ]
+    },
+    {
+      "id": "SEC-14",
+      "priority": "P0",
+      "question": "Does the wallet authorize the intended action?",
+      "expectation": "Signed authorizations are bound to their owner, expire and work once.",
+      "requiredEvidence": [
+        "implementation-fixture"
+      ],
+      "dependencies": [
+        "wallet-build",
+        "contract-code"
+      ]
+    },
+    {
+      "id": "SEC-15",
+      "priority": "P1",
+      "question": "Who controls governance, staking and rewards?",
+      "expectation": "Reward distributions stay within funded entitlements, and claims reconcile.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "contract-code",
+        "service-configuration"
+      ]
+    },
+    {
+      "id": "SEC-16",
+      "priority": "P1",
+      "question": "Who controls governance, staking and rewards?",
+      "expectation": "Staked tokens and borrower benefits match eligible positions.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "contract-code",
+        "service-configuration"
+      ]
+    },
+    {
+      "id": "SEC-17",
+      "priority": "P0",
+      "question": "How do borrowing limits, repayment and interest behave?",
+      "expectation": "Interest matches elapsed time and documented rounding.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "contract-code",
+        "risk-parameters"
+      ]
+    },
+    {
+      "id": "SEC-18",
+      "priority": "P0",
+      "question": "Who controls governance, staking and rewards?",
+      "expectation": "Governance receipts, votes and execution match the approved authority.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "authorities",
+        "contract-code"
+      ]
+    },
+    {
+      "id": "SEC-19",
+      "priority": "P0",
+      "question": "Can I identify the serving build and recovery state?",
+      "expectation": "Service dependencies and recovery are documented and measured.",
+      "requiredEvidence": [
+        "operator-observation"
+      ],
+      "dependencies": [
+        "service-configuration"
+      ]
+    },
+    {
+      "id": "SEC-20",
+      "priority": "P0",
+      "question": "When can liquidation occur and who bears a shortfall?",
+      "expectation": "Healthy and delayed recovery are compared, with gross gaps, reserves and remaining losses shown separately.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "model"
+      ],
+      "dependencies": [
+        "contract-code",
+        "risk-parameters",
+        "oracle-policy"
+      ]
+    },
+    {
+      "id": "SEC-21",
+      "priority": "P0",
+      "question": "What backs my lending balance?",
+      "expectation": "Actual token movements match booked amounts for each supported asset.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "contract-code"
+      ]
+    },
+    {
+      "id": "SEC-22",
+      "priority": "P0",
+      "question": "Can I identify the serving build and recovery state?",
+      "expectation": "The serving build matches reviewed source, dependency locks and build records.",
+      "requiredEvidence": [
+        "operator-observation"
+      ],
+      "dependencies": [
+        "wallet-build",
+        "service-configuration"
+      ]
+    },
+    {
+      "id": "SEC-23",
+      "priority": "P0",
+      "question": "Is credit assigned correctly and can I withdraw?",
+      "expectation": "Unrelated accounts keep their balances, permissions and positions.",
+      "requiredEvidence": [
+        "implementation-fixture"
+      ],
+      "dependencies": [
+        "contract-code"
+      ]
+    },
+    {
+      "id": "SEC-24",
+      "priority": "P0",
+      "question": "Who can upgrade, pause or change rules?",
+      "expectation": "Emergency restrictions match their intended scope, and repayment stays available where specified.",
+      "requiredEvidence": [
+        "implementation-fixture",
+        "finalized-hub-observation"
+      ],
+      "dependencies": [
+        "authorities",
+        "contract-code"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "HUB-PRICE-AGREEMENT",
+      "controls": [
+        "SEC-01",
+        "SEC-02"
+      ],
+      "title": "Two price sources disagree",
+      "expected": "A price is used only while both sources are fresh and within the limit. Otherwise borrowing, liquidation and withdrawals backing debt are refused.",
+      "evidenceKind": "model",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "cases/hub/HUB-PRICE-AGREEMENT.json"
+    },
+    {
+      "id": "HUB-REPAY-WITHOUT-PRICE",
+      "controls": [
+        "SEC-02",
+        "SEC-24"
+      ],
+      "title": "Repay while a price is missing or old",
+      "expected": "Repayment stays available in every price outage, and price-dependent actions return after both sources recover.",
+      "evidenceKind": "model",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "cases/hub/HUB-REPAY-WITHOUT-PRICE.json"
+    },
+    {
+      "id": "HUB-SETTLEMENT-DELAY",
+      "controls": [
+        "SEC-02",
+        "SEC-20"
+      ],
+      "title": "A 40% price fall in one hour with delayed settlement",
+      "expected": "When service returns after 0, 5, 15 or 30 minutes the model shows no shortfall, with 16,250 of debt still open and counted as recoverable. When it returns after 60 minutes lenders lose 18,888 of 200,000 synthetic units.",
+      "evidenceKind": "model",
+      "reproducibility": "public",
+      "dependsOn": [
+        "HUB-RESERVE-ORDER"
+      ],
+      "fixture": "cases/hub/HUB-SETTLEMENT-DELAY.json"
+    },
+    {
+      "id": "HUB-SAME-ASSET-DEPEG",
+      "controls": [
+        "SEC-20"
+      ],
+      "title": "USDC loses its price while loan and collateral are both USDC",
+      "expected": "Lenders keep the same number of USDC, and carry the full fall in its dollar value.",
+      "evidenceKind": "model",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "cases/hub/HUB-SAME-ASSET-DEPEG.json"
+    },
+    {
+      "id": "HUB-RESERVE-ORDER",
+      "controls": [
+        "SEC-20"
+      ],
+      "title": "Reserves reduce a shortfall once",
+      "expected": "100 owed, 93 recoverable and 2 in reserve leave a gross shortfall of 7 and a remaining loss of 5.",
+      "evidenceKind": "model",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "cases/hub/HUB-RESERVE-ORDER.json"
+    },
+    {
+      "id": "HUB-UNKNOWN-RECOVERY",
+      "controls": [
+        "SEC-20"
+      ],
+      "title": "An unknown recovery is not reported as zero loss",
+      "expected": "The shortfall is unknown while any recovery amount is unknown.",
+      "evidenceKind": "model",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "cases/hub/HUB-UNKNOWN-RECOVERY.json"
+    }
+  ]
+}

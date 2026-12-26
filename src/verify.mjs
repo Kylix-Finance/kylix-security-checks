@@ -1,0 +1,86 @@
+import { execFile } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { parseArgs, promisify } from 'node:util'
+import { canonical, digest, parseStrict, safePath } from './canonical.mjs'
+import { deploymentFrom } from './deployment.mjs'
+import { MAX_FILE } from './manifest.mjs'
+import { collect } from './receipt.mjs'
+import { rejected } from './attestation.mjs'
+import { audit } from './archive.mjs'
+import { replay, sameResults } from './replay.mjs'
+import { rpcSource } from './rpc.mjs'
+import { DIMENSIONS, exitCode, verifyEvidence } from './verify-core.mjs'
+
+const root = new URL('../', import.meta.url)
+const local = path => parseStrict(readFileSync(new URL(path, root)))
+const usage = `Usage: node src/verify.mjs --release DIR [--rpc NATIVE_RPC] [--eth-rpc ETH_RPC] [--replay] [--archive DIR --checkpoint SEQUENCE:DIGEST] [--require ${DIMENSIONS.join(',')}] [--json]`
+
+try {
+  const { values: o } = parseArgs({ options: { release: { type: 'string' }, rpc: { type: 'string' }, 'eth-rpc': { type: 'string' }, archive: { type: 'string' }, checkpoint: { type: 'string' }, require: { type: 'string' }, replay: { type: 'boolean' }, json: { type: 'boolean' } } })
+  if (!o.release) throw new Error(usage)
+  const dir = resolve(o.release)
+  const read = path => {
+    const full = join(dir, safePath(path))
+    if (statSync(full).size > MAX_FILE) throw new Error(`${path} is too large`)
+    return readFileSync(full)
+  }
+  const policy = local('policy/trust.json')
+  const [, sequence, sha] = /^(\d{1,9}):([0-9a-f]{64})$/.exec(o.checkpoint ?? '') ?? []
+  if (o.checkpoint && !sha) throw new Error('The checkpoint must look like SEQUENCE:DIGEST')
+  const checkpoint = sha ? { sequence: Number(sequence), digest: sha } : policy.checkpoint
+  const required = o.require ? o.require.split(',') : DIMENSIONS
+  const adapters = {
+    file: read,
+    now: () => Math.floor(Date.now() / 1000),
+    provenance: attest(read),
+    // The receipt file only says where to look. The block itself comes from the reader's RPC.
+    receipt: o.rpc && (purpose => {
+      const { blockHash, extrinsicIndex } = parseStrict(read(`${purpose.toLowerCase()}-receipt.json`))
+      if (!/^0x[0-9a-f]{64}$/.test(blockHash) || !Number.isSafeInteger(extrinsicIndex)) throw new Error('Invalid receipt')
+      return collect(rpcSource(o.rpc), { blockHash, extrinsicIndex })
+    }),
+    deployment: o['eth-rpc'] && (() => deploymentFrom(o['eth-rpc'], local('policy/hub-deployment.json'))),
+    replay: o.replay && ((catalog, attempts) => {
+      const own = readFileSync(new URL('catalog/hub.json', root))
+      if (digest(canonical(catalog)) !== digest(own)) throw new Error('This copy of the tools belongs to another campaign')
+      return sameResults(replay(root).attempts, attempts)
+    }),
+    history: o.archive && (() => {
+      const { history, problems } = audit(resolve(o.archive), checkpoint)
+      return { ...history, problems: problems.length }
+    })
+  }
+  const result = await verifyEvidence(read('manifest.json'), policy, adapters)
+  const code = exitCode(result, required)
+  if (o.json) process.stdout.write(JSON.stringify({ ...result, exitCode: code }, null, 2) + '\n')
+  else {
+    console.log(`Report ${result.reportId ?? 'not readable'}`)
+    for (const [name, d] of Object.entries(result.dimensions)) console.log(`${name.padEnd(16)} ${d.status.padEnd(9)} ${d.reason ?? d.source}`)
+    for (const c of result.coverage?.cases.filter(c => c.state !== 'passed') ?? []) console.log(`case ${c.id}: ${c.state}`)
+    if (result.drift?.reassess.length) console.log(`Check again: ${result.drift.reassess.join(', ')}`)
+    console.log('The Hub answers come from the RPC you chose. Use your own node if you do not want to trust one.')
+  }
+  process.exitCode = code
+} catch (error) {
+  console.error(error.message)
+  process.exitCode = 2
+}
+
+// GitHub's own tool checks the signature. Only a clear yes or a clear rejection counts as an answer.
+function attest(read) {
+  return async (bytes, manifest, workflow) => {
+    const dir = mkdtempSync(join(tmpdir(), 'kylix-verify-'))
+    try {
+      writeFileSync(join(dir, 'manifest.json'), bytes)
+      writeFileSync(join(dir, 'bundle.jsonl'), read('attestation.jsonl'))
+      await promisify(execFile)('gh', ['attestation', 'verify', join(dir, 'manifest.json'), '--bundle', join(dir, 'bundle.jsonl'), '--repo', workflow.repository,
+        '--signer-workflow', workflow.path, '--source-ref', 'refs/heads/main', '--source-digest', manifest.sourceRevision, '--deny-self-hosted-runners'], { timeout: 60000 })
+      return true
+    } catch (error) {
+      if (error.code === 1 && rejected(error.stderr)) return false
+      throw new Error(error.code === 'ENOENT' ? 'A file or the gh tool is missing' : `gh could not decide: ${String(error.stderr || error.code).trim().split('\n').at(-1).slice(0, 200)}`)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  }
+}

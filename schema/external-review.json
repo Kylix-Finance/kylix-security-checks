@@ -1,0 +1,129 @@
+{
+  "$id": "external-review.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "reviewer",
+    "publisherCheck",
+    "reportUrl",
+    "reportDigest",
+    "controls",
+    "exclusions",
+    "startedAt",
+    "finishedAt",
+    "components",
+    "openFindings",
+    "retestDigest"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "reviewer": {
+      "$ref": "common.json#/$defs/text"
+    },
+    "publisherCheck": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "checkedAt",
+            "evidence"
+          ],
+          "properties": {
+            "method": {
+              "enum": [
+                "published-on-reviewer-site",
+                "signed-by-reviewer",
+                "confirmed-by-reviewer"
+              ]
+            },
+            "checkedAt": {
+              "$ref": "common.json#/$defs/time"
+            },
+            "evidence": {
+              "$ref": "common.json#/$defs/sha256"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reportUrl": {
+      "type": "string",
+      "pattern": "^https://[a-z0-9.-]+/[^\\s]*$",
+      "maxLength": 500
+    },
+    "reportDigest": {
+      "$ref": "common.json#/$defs/sha256"
+    },
+    "controls": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.json#/$defs/controlId"
+      }
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "$ref": "common.json#/$defs/text"
+      }
+    },
+    "startedAt": {
+      "$ref": "common.json#/$defs/time"
+    },
+    "finishedAt": {
+      "$ref": "common.json#/$defs/time"
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "component",
+          "value"
+        ],
+        "properties": {
+          "component": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,60}$"
+          },
+          "value": {
+            "$ref": "common.json#/$defs/text"
+          }
+        }
+      }
+    },
+    "openFindings": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "retestDigest": {
+      "anyOf": [
+        {
+          "$ref": "common.json#/$defs/sha256"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}
