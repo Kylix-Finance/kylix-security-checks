@@ -4,9 +4,9 @@
   "model": "price-gate",
   "input": {
     "limits": {
-      "maxAgeSeconds": 120,
-      "futureToleranceSeconds": 0,
-      "maxSkewSeconds": 60,
+      "maxAgeSeconds": 12,
+      "futureToleranceSeconds": 36,
+      "maxSkewSeconds": 5,
       "maxDeviationPpm": 5000
     },
     "steps": [
@@ -16,11 +16,11 @@
         "feeds": [
           {
             "price": "1000000",
-            "timestamp": 990
+            "timestamp": 995
           },
           {
             "price": "1001000",
-            "timestamp": 980
+            "timestamp": 992
           }
         ]
       },
@@ -73,12 +73,28 @@
       {
         "usable": true,
         "low": "1000000",
-        "high": "1001000"
+        "high": "1001000",
+        "allowed": [
+          "borrow",
+          "liquidate",
+          "repay",
+          "supply",
+          "withdraw-with-debt",
+          "withdraw-without-debt"
+        ]
       },
       {
         "usable": true,
         "low": "1000000",
-        "high": "1005000"
+        "high": "1005000",
+        "allowed": [
+          "borrow",
+          "liquidate",
+          "repay",
+          "supply",
+          "withdraw-with-debt",
+          "withdraw-without-debt"
+        ]
       },
       {
         "usable": false,
@@ -91,7 +107,12 @@
       },
       {
         "usable": false,
-        "reason": "sources-disagree"
+        "reason": "sources-disagree",
+        "allowed": [
+          "repay",
+          "supply",
+          "withdraw-without-debt"
+        ]
       }
     ]
   }

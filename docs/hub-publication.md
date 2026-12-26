@@ -25,7 +25,7 @@ Only a transaction signed directly by the approved publisher counts. A record se
 `handoff()` in `src/anchor.mjs` prints the exact text and call bytes. It does not sign or send anything.
 
 1. The release approver approves the publisher account, the campaign and the highest fee.
-2. The signer compares the call bytes in the wallet with the handoff, signs `SCOPE` and waits until it is final.
+2. The signer uses a wallet that signs without a metadata hash. The verifier cannot check a signature made with one, and says so. Ledger devices always add it. The signer compares the call bytes in the wallet with the handoff, signs `SCOPE` and waits until it is final.
 3. The release owner starts the assessment. The workflow reads its own start and end block.
 4. After the results are approved for publication, the signer repeats step 2 for `REPORT`.
 5. Before any retry, look for the earlier transaction first. A missing receipt stays pending.

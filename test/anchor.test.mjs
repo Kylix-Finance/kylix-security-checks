@@ -53,6 +53,10 @@ test('an unfinalized or replaced block, a changed header and a forged signature 
   forged.extrinsic = other.extrinsic.slice(0, -encodeCall(payload()).length + 2) + encodeCall(payload()).slice(2)
   assert.match(check(forged).reason, /signature/i)
 })
+test('a record signed with a metadata hash stays unknown, not forged', () => {
+  const out = check(bundleFor(payload(), { mode: 1 }))
+  assert.equal(out.status, 'unknown'); assert.match(out.reason, /metadata hash/)
+})
 test('a transaction extension the checker does not know is refused by name', () => {
   const name = text => Buffer.from(text).toString('hex')
   const bundle = bundleFor(payload())
