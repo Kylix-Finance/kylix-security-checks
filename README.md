@@ -32,7 +32,7 @@ Two words you need:
 | The two price sources disagree too much | New loans, liquidations and withdrawals of collateral that backs a loan stop. Repaying and depositing stay possible |
 | A price is missing or too old | The same actions stop. Repaying, depositing, and withdrawing without a loan stay possible |
 | Collateral loses 40% of its price in one hour, and liquidations do not work during that hour | **Lenders lose 18,888 of 200,000 tokens, about 9%.** This assumes that a second liquidator with enough money arrives one minute later. Without one, the loss is unknown |
-| The same fall, but liquidations work again after 0, 5, 15 or 30 minutes | No loss at the end of the example. A debt of 16,250 is still open, and lenders could lose money if it is not repaid later |
+| The same fall, but liquidations work again after 0, 5, 15 or 30 minutes | No loss at the end of the example. A debt of 16,250 is still open, or 32,500 if no second liquidator with enough money arrives. Lenders could lose money if it is not repaid later |
 | USDC, a token meant to be worth one dollar, falls in price. Loan and collateral are both USDC | Lenders are still owed the same number of USDC, but each one is worth less |
 | 100 is owed, only 93 can be recovered, and Kylix has 2 in reserve | The reserve pays 2 and lenders lose 5 |
 

@@ -29,7 +29,7 @@ function published({ report = reportFor(catalog), facts = {}, adapters = {}, edi
     receipt: purpose => (purpose === 'SCOPE' ? record(purpose, digest(catalogBytes), 2000) : record(purpose, digest(bytes), 2100)), ...adapters
   }]
 }
-const historyOf = (bytes, over) => ({ freshness: { status: 'match', reason: null }, current: 'HUB-R0001', withdrawn: {}, artifacts: { 'HUB-R0001': digest(bytes) }, ...over })
+const historyOf = (bytes, over) => ({ freshness: { status: 'match', reason: null }, current: 'HUB-R0001', withdrawn: {}, scopes: { [catalog.campaignId]: digest(catalogBytes) }, artifacts: { 'HUB-R0001': digest(bytes) }, ...over })
 const states = r => Object.fromEntries(Object.entries(r.dimensions).map(([k, v]) => [k, v.status]))
 
 test('a complete record proves every part and still shows partial coverage', async () => {
@@ -166,6 +166,18 @@ test('a report cannot move a contract into another category', async () => {
   assert.deepEqual([out.dimensions.code.status, out.dimensions.configuration.status], ['unknown', 'unknown'])
   const both = await verifyEvidence(...published({ facts: { release: moved }, adapters: { deployment: () => live({ 'core-implementation': { category: 'contract-code', value: 'i2' } }) } }))
   assert.equal(both.dimensions.code.status, 'mismatch')
+})
+test('a report that names another scope or another report before it contradicts the history', async () => {
+  const [bytes, p, a] = published()
+  const check = async over => (await verifyEvidence(bytes, p, { ...a, history: () => historyOf(bytes, over) })).dimensions.history
+  assert.equal((await check()).status, 'match')
+  assert.match((await check({ scopes: { [catalog.campaignId]: 'e'.repeat(64) } })).reason, /another scope/)
+  assert.match((await check({ artifacts: { 'HUB-R0000': 'e'.repeat(64), 'HUB-R0001': digest(bytes) } })).reason, /another place/)
+  const [second, q, c] = published({ facts: { sequence: 2, previousManifestDigest: 'd'.repeat(64) } })
+  const later = async artifacts => (await verifyEvidence(second, q, { ...c, history: () => historyOf(second, { artifacts }) })).dimensions.history
+  assert.equal((await later({ 'HUB-R0000': 'd'.repeat(64), 'HUB-R0001': digest(second) })).status, 'match')
+  assert.match((await later({ 'HUB-R0000': 'e'.repeat(64), 'HUB-R0001': digest(second) })).reason, /another place/)
+  assert.match((await later({ 'HUB-R0001': digest(second) })).reason, /another place/)
 })
 test('a withdrawn, replaced or unlisted report contradicts the history', async () => {
   const [bytes, p, a] = published()
