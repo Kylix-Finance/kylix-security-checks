@@ -6,7 +6,7 @@ set -euo pipefail
 if [ -z "${CLEAN_MACHINE:-}" ]; then
   exec env -i CLEAN_MACHINE=1 PATH="$PATH" HUB_ETH_RPC="${HUB_ETH_RPC:-}" bash "$0" "$@"
 fi
-repo=https://github.com/Kylix-Finance/security.git
+repo=https://github.com/Kylix-Finance/kylix-security-checks.git
 revision=${1:-main}
 eth_rpc=${HUB_ETH_RPC:-https://eth-rpc.polkadot.io}
 work=$(mktemp -d)

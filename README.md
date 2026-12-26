@@ -1,39 +1,64 @@
-# Kylix Open Security
+# Kylix security checks
 
-A depositor should be able to answer four questions before committing funds. What could happen to my position? What was observed? Can I check it myself? Does it still apply today?
+**See what could go wrong with money in Kylix, what we have checked, and how to repeat the checks yourself.**
 
-No official report has been published yet.
+[Kylix](https://www.kylix.finance) is a lending app on Polkadot Hub. Some people deposit tokens to earn interest. Others borrow them, and put up tokens of their own as a guarantee, called collateral. Programs on the blockchain, called smart contracts, apply the rules.
 
-## What works today
+## Why this exists
 
-| Part | What it does |
+Before you deposit, you should know how you could lose money, and you should not have to take our word for it. Here we publish what we check, the losses we found in our examples, and what we have not proven yet.
+
+## Where we are today
+
+| Question | Answer |
 | --- | --- |
-| `catalog/hub.json` | Lists 24 security controls for Kylix on Polkadot Hub, and the cases that test them |
-| `cases/hub/`, `src/replay.mjs` | Six synthetic scenarios, replayed without network access or keys |
-| `src/assess.mjs` | Runs the scenarios, reads 45 contract values from Hub and writes a report |
-| `src/verify.mjs` | Checks a report without trusting the Kylix website |
-| `src/anchor.mjs`, `src/receipt.mjs` | Prepares and checks the records on Hub. Never signs |
-| `src/archive.mjs`, `src/history.mjs` | Keeps every report, including failed, cancelled and withdrawn ones |
-| `src/reconcile.mjs` | Lists what is missing before a report is complete, and who owns it |
+| Is there an official security report? | **Not yet.** It will be listed here when it is published |
+| Has a person outside Kylix checked this? | **No such check has been published** |
+| Is this an audit? | **No.** Kylix chose, wrote and runs these checks |
+| Does this prove that Kylix is safe? | **No.** You can lose money in any lending app |
+| What can I use now? | Six calculated examples of what could go wrong. They cannot tell you whether your own deposit is safe |
 
-**No control is marked as passed.** The six scenarios are models. Each control also needs evidence from the contracts, from operators or from finalized Hub blocks, which is not included yet.
+## What could happen to my money?
 
-**Not in use yet:** the publisher account is registered, but it has signed no record. The `Assess Hub` workflow has never run and is not approved in `policy/trust.json`. Provenance stays "unknown" until the workflow is approved there and a run has an attestation. A Hub record stays "unknown" until its receipt is available.
+**These are calculations with invented amounts, not promises.** They did not happen, they do not test the live app, and they do not say how likely an event is. Real losses could be larger.
 
-**No check by someone outside Kylix has been published yet. You can be the first.** The [Clean machine](https://github.com/Kylix-Finance/security/actions/workflows/clean-machine.yml) workflow repeats the public checks on a new GitHub server, without private access. Kylix wrote and runs it, so it is not an outside review or an audit.
+Two words you need:
 
-## Reproduce
+- **Price source:** a service that tells Kylix what a token is worth. Kylix compares two of them.
+- **Liquidation:** when collateral is no longer worth enough, someone else repays part or all of the loan and receives collateral in return. This is meant to limit losses for the people who deposited, but it can come too late.
+
+| If this happens | In our example |
+| --- | --- |
+| The two price sources disagree too much | New loans, liquidations and withdrawals of collateral that backs a loan stop. Repaying and depositing stay possible |
+| A price is missing or too old | The same actions stop. Repaying, depositing, and withdrawing without a loan stay possible |
+| Collateral loses 40% of its price in one hour, and liquidations do not work during that hour | **Lenders lose 18,888 of 200,000 tokens, about 9%** |
+| The same fall, but liquidations work again after 0, 5, 15 or 30 minutes | No loss at the end of the example. A debt of 16,250 is still open, and lenders could lose money if it is not repaid later |
+| USDC, a token meant to be worth one dollar, falls in price. Loan and collateral are both USDC | Lenders are still owed the same number of USDC, but each one is worth less |
+| 100 is owed, only 93 can be recovered, and Kylix has 2 in reserve | The reserve pays 2 and lenders lose 5 |
+
+If we do not know how much can be recovered, we show the loss as unknown, never as zero. [See how we calculate losses](docs/economics.md).
+
+## Check it yourself
+
+You need a computer with internet, [Git](https://git-scm.com/downloads) and [Node.js 22](https://nodejs.org/en/download). You do not need a wallet, and nothing here asks for a key. Open a terminal and run these lines one at a time:
 
 ```bash
+git clone https://github.com/Kylix-Finance/kylix-security-checks.git
+cd kylix-security-checks
 npm ci --ignore-scripts
-npm test
-node src/replay.mjs --catalog catalog/hub.json
+npm run examples
 ```
 
-The replay prints each result and a digest of all results. It exits with 0 when every scenario matches its expectation and 1 when one does not. The digest contains no time, so two runs of the same revision print the same value.
+Your computer calculates the six examples again and tells you whether the numbers match the ones we recorded. If one is different, please [tell us](SECURITY.md).
 
-After changing a scenario or a control, run `npm run build` to rebuild `catalog/hub.json`.
+Kylix also runs [all public checks on a new GitHub computer](https://github.com/Kylix-Finance/kylix-security-checks/actions/workflows/clean-machine.yml) each time this repository is updated.
 
-[Check a report](docs/verify.md) · [How losses are calculated](docs/economics.md) · [Publish on Hub](docs/hub-publication.md) · [Release a report](docs/release.md) · [Report a security problem](SECURITY.md)
+## Found a security problem?
+
+Write to **info@kylix.finance**. Please do not open a public issue. [What to include](SECURITY.md).
+
+## For developers
+
+[How this repository works](docs/technical.md) · [Check a report](docs/verify.md) · [Publish a record on Polkadot Hub](docs/hub-publication.md) · [Release a report](docs/release.md)
 
 Licence: [Apache-2.0](LICENSE)

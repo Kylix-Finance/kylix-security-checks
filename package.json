@@ -1,5 +1,5 @@
 {
-  "name": "kylix-open-security",
+  "name": "kylix-security-checks",
   "version": "0.0.0",
   "private": true,
   "license": "Apache-2.0",
@@ -10,6 +10,7 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "build": "node src/build-catalog.mjs",
+    "examples": "node src/examples.mjs",
     "replay": "node src/replay.mjs --catalog catalog/hub.json"
   },
   "dependencies": {
