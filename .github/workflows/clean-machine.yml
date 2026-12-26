@@ -1,0 +1,21 @@
+# Runs the public checks on a new GitHub server. The script itself uses no login or key.
+# Kylix wrote and starts this check, so it is not an outside review.
+name: Clean machine
+on:
+  workflow_dispatch:
+  push:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # The script comes from the same public revision that it checks.
+      - name: Download the script
+        run: |
+          git init -q start && cd start
+          git fetch -q --depth 1 https://github.com/Kylix-Finance/security.git "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: start/.node-version, token: '' }
+      - run: bash start/test/clean-machine.sh "$GITHUB_SHA"
