@@ -14,7 +14,7 @@ jobs:
       - name: Download the script
         run: |
           git init -q start && cd start
-          git fetch -q --depth 1 https://github.com/Kylix-Finance/security.git "$GITHUB_SHA"
+          git fetch -q --depth 1 https://github.com/Kylix-Finance/kylix-security-checks.git "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version-file: start/.node-version, token: '' }
