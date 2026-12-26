@@ -39,9 +39,11 @@ function decode(bundle) {
     metadata = new Metadata(registry, bundle.metadata)
     registry.setMetadata(metadata)
   } finally { console.warn = quiet }
-  const { signedExtensions } = metadata.asLatest.extrinsic
+  // The library loses what an extension signs when it converts to a newer version, so read the original.
+  if (metadata.version !== 14) throw new Error(`Unsupported metadata version ${metadata.version}`)
+  const extensions = metadata.asV14.extrinsic.signedExtensions
   const known = new Set(['CheckMortality', 'CheckNonce', 'ChargeAssetTxPayment', 'CheckMetadataHash', 'CheckNonZeroSender', 'CheckSpecVersion', 'CheckTxVersion', 'CheckGenesis', 'CheckWeight', 'PrevalidateAttests'])
-  for (const e of signedExtensions ?? []) {
+  for (const e of extensions) {
     const empty = type => registry.createType(registry.createLookupType(type)).encodedLength === 0
     if (!known.has(e.identifier.toString()) && !(empty(e.type) && empty(e.additionalSigned))) throw new Error(`Unsupported transaction extension ${e.identifier}`)
   }

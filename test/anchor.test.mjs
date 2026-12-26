@@ -53,6 +53,14 @@ test('an unfinalized or replaced block, a changed header and a forged signature 
   forged.extrinsic = other.extrinsic.slice(0, -encodeCall(payload()).length + 2) + encodeCall(payload()).slice(2)
   assert.match(check(forged).reason, /signature/i)
 })
+test('a transaction extension the checker does not know is refused by name', () => {
+  const name = text => Buffer.from(text).toString('hex')
+  const bundle = bundleFor(payload())
+  // Same length, so the metadata still decodes. This one carries data, so it cannot be ignored.
+  const metadata = bundle.metadata.replaceAll(name('CheckMetadataHash'), name('OtherMetadataHash'))
+  assert.notEqual(metadata, bundle.metadata)
+  assert.match(check({ ...bundle, metadata }).reason, /Unsupported transaction extension OtherMetadataHash/)
+})
 test('scope comes before the run and the report after it', () => {
   const scope = check(bundleFor(payload(), { number: 2000 }))
   const want = { ...expected, purpose: 'REPORT', digest: 'cd'.repeat(32) }

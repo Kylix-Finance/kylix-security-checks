@@ -4,7 +4,7 @@
   "publishers": [
     { "account": "14TZ3jEydX9CBPKH54kE26GF82y3nXnx9umB1N14sjdwKNxi", "fromBlock": 24882357, "untilBlock": null }
   ],
-  "workflow": null,
+  "workflow": { "repository": "Kylix-Finance/kylix-security-checks", "path": "Kylix-Finance/kylix-security-checks/.github/workflows/assess-hub.yml" },
   "checkpoint": null,
   "confirmedReviews": [],
   "maxHeadAgeSeconds": 180,

@@ -41,12 +41,12 @@ bash test/clean-machine.sh
 
 It downloads this repository again into an empty folder without an account and runs the tests. Then it makes a trial report, compares it with Hub, changes one result and requires the verifier to refuse it. The [Clean machine](https://github.com/Kylix-Finance/kylix-security-checks/actions/workflows/clean-machine.yml) workflow runs the same script on a new GitHub server after every change. Reading its log needs a free GitHub account, and GitHub deletes old logs.
 
-It does not check an official report, an attestation or a Hub record, because none exists yet. Set `HUB_ETH_RPC` to use your own Hub connection.
+It does not check an official report, an attestation or a Hub record. Once an official report exists, `bash test/official-report.sh REPORT_ID` downloads and checks it, with its attestation, both Hub records and its history. It needs GitHub's `gh` tool, but no login. Set `HUB_ETH_RPC` to use your own Hub connection.
 
 ## What you still trust
 
 - Evidence other than a replayed model earns no credit yet. No check for it exists in this version.
 - The Hub answers come from the RPC you choose. The tool checks the publisher's signature and the block header, but it does not check Polkadot consensus or prove that the transaction is inside that block. Run your own node to remove this trust.
-- `policy/trust.json` names the approved publisher and, once approved, the workflow. The workflow is still `null`. Get it from more than one place. It must never come from the report folder.
+- `policy/trust.json` names the approved publisher and the approved workflow. Get it from more than one place. It must never come from the report folder.
 - `provenance` uses GitHub's `gh` tool and trusts GitHub's signing service.
 - Someone who controls every Kylix channel could hide a whole campaign. Compare the history with a checkpoint that someone else keeps.

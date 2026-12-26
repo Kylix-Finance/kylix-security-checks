@@ -13,7 +13,7 @@
 ## What is not proven yet
 
 - **No control is marked as passed.** The six scenarios are models and cover only 4 of the 24 controls: SEC-01, SEC-02, SEC-20 and SEC-24. Each control also needs evidence from the contracts, from operators or from finalized Hub blocks, which is not included yet.
-- **Reports are not in use yet.** The publisher account is registered, but it has signed no record. The `Assess Hub` workflow has never run and is not approved in `policy/trust.json`. Provenance stays "unknown" until the workflow is approved there and a run has an attestation. A Hub record stays "unknown" until its receipt is available, final and checkable.
+- **Reports are not in use yet.** The publisher account is registered, but it has signed no record. The `Assess Hub` workflow is approved in `policy/trust.json`. It has run once, on 26 December 2026, for a trial named `HUB-R9999`. That trial is not an official report. A Hub record stays "unknown" until its receipt is available, final and checkable.
 
 ## Run the tests
 
