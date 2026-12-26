@@ -86,6 +86,7 @@ export function verifyReceipt(bundle, policy, expected) {
   const signer = tx.signer.toString()
   const publisher = policy.publishers.find(p => same(p.account, signer) && number >= p.fromBlock && (p.untilBlock === null || number <= p.untilBlock))
   if (!publisher) return fail('The signer is not an approved publisher at this block')
+  if (tx.mode?.toNumber()) return fail('The wallet signed with a metadata hash, which this version cannot check', 'unknown')
   const signature = signatureMatches(registry, tx, bundle)
   if (signature === null) return fail('The signature cannot be checked', 'unknown')
   if (!signature) return fail('The signature is not valid')

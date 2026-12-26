@@ -20,10 +20,10 @@ const u32 = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b.toStr
 const compact = n => Buffer.from(registry.createType('Compact<u32>', n).toU8a()).toString('hex')
 
 // Builds a block-shaped bundle with real runtime metadata and a development key. Nothing is sent anywhere.
-export function bundleFor(payload, { signer = alice, number = 2000, index = 2, success = true, call = 'remark_with_event', eventHash = null, eventSender = signer } = {}) {
+export function bundleFor(payload, { signer = alice, number = 2000, index = 2, success = true, call = 'remark_with_event', eventHash = null, eventSender = signer, mode = 0 } = {}) {
   const bytes = Buffer.from(payload, 'latin1').toString('hex')
   const method = registry.createType('Call', `0x00${call === 'remark' ? '00' : '07'}${compact(payload.length)}${bytes}`)
-  const options = { blockHash: real.genesis, genesisHash: real.genesis, era: '0x00', nonce: 0, tip: 0, runtimeVersion: { specVersion: real.specVersion, transactionVersion: real.transactionVersion } }
+  const options = { mode, metadataHash: mode ? `0x${'7'.repeat(64)}` : null, blockHash: real.genesis, genesisHash: real.genesis, era: '0x00', nonce: 0, tip: 0, runtimeVersion: { specVersion: real.specVersion, transactionVersion: real.transactionVersion } }
   const tx = registry.createType('Extrinsic', { method }, { version: 4 }).sign(signer, options)
   const remarkHash = eventHash ?? blake2AsHex(Buffer.from(payload, 'latin1')).slice(2)
   const record = (name, data) => `00${u32(index)}00${eventIndex(name).toString(16).padStart(2, '0')}${data}00`

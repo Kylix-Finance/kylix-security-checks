@@ -4,9 +4,9 @@
   "model": "price-gate",
   "input": {
     "limits": {
-      "maxAgeSeconds": 120,
-      "futureToleranceSeconds": 0,
-      "maxSkewSeconds": 60,
+      "maxAgeSeconds": 12,
+      "futureToleranceSeconds": 36,
+      "maxSkewSeconds": 5,
       "maxDeviationPpm": 5000
     },
     "steps": [
@@ -23,7 +23,7 @@
       },
       {
         "step": "age exactly at the limit",
-        "now": 1110,
+        "now": 1002,
         "feeds": [
           {
             "price": "1000000",
@@ -31,13 +31,13 @@
           },
           {
             "price": "1000000",
-            "timestamp": 1000
+            "timestamp": 995
           }
         ]
       },
       {
         "step": "one second too old",
-        "now": 1111,
+        "now": 1003,
         "feeds": [
           {
             "price": "1000000",
@@ -45,7 +45,7 @@
           },
           {
             "price": "1000000",
-            "timestamp": 1000
+            "timestamp": 995
           }
         ]
       },
@@ -69,11 +69,11 @@
         "feeds": [
           {
             "price": "1000000",
-            "timestamp": 1001
+            "timestamp": 1037
           },
           {
             "price": "1000000",
-            "timestamp": 990
+            "timestamp": 1035
           }
         ]
       },
@@ -87,7 +87,7 @@
           },
           {
             "price": "1000000",
-            "timestamp": 939
+            "timestamp": 994
           }
         ]
       },
@@ -97,11 +97,11 @@
         "feeds": [
           {
             "price": "1000000",
-            "timestamp": 2593090
+            "timestamp": 2593095
           },
           {
             "price": "1000000",
-            "timestamp": 2593080
+            "timestamp": 2593090
           }
         ]
       }
@@ -120,7 +120,15 @@
       },
       {
         "usable": true,
-        "reason": null
+        "reason": null,
+        "allowed": [
+          "borrow",
+          "liquidate",
+          "repay",
+          "supply",
+          "withdraw-with-debt",
+          "withdraw-without-debt"
+        ]
       },
       {
         "usable": false,
@@ -160,7 +168,15 @@
       },
       {
         "usable": true,
-        "reason": null
+        "reason": null,
+        "allowed": [
+          "borrow",
+          "liquidate",
+          "repay",
+          "supply",
+          "withdraw-with-debt",
+          "withdraw-without-debt"
+        ]
       }
     ]
   }

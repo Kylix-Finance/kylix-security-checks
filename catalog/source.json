@@ -16,7 +16,7 @@
     {
       "id": "SEC-01",
       "priority": "P0",
-      "question": "Can I repay when a price is unavailable?",
+      "question": "Does Kylix use correct prices?",
       "expectation": "Hub prices match approved valuation rules and independent reference evidence.",
       "requiredEvidence": [
         "implementation-fixture",
@@ -349,7 +349,7 @@
         "SEC-02"
       ],
       "title": "Two price sources disagree",
-      "expected": "A price is used only while both sources are fresh and within the limit. Otherwise borrowing, liquidation and withdrawals backing debt are refused.",
+      "expected": "With the USDC limits set on Hub in December 2026, a price is used only while both sources are fresh and differ by at most 0.5%. Otherwise borrowing, liquidation and withdrawals backing debt are refused.",
       "evidenceKind": "model",
       "reproducibility": "public",
       "dependsOn": [],
@@ -362,7 +362,7 @@
         "SEC-24"
       ],
       "title": "Repay while a price is missing or old",
-      "expected": "Repayment stays available in every price outage, and price-dependent actions return after both sources recover.",
+      "expected": "Repayment stays available in each of the five tested price outages, and price-dependent actions return after both sources recover.",
       "evidenceKind": "model",
       "reproducibility": "public",
       "dependsOn": [],
@@ -375,7 +375,7 @@
         "SEC-20"
       ],
       "title": "A 40% price fall in one hour with delayed settlement",
-      "expected": "When service returns after 0, 5, 15 or 30 minutes the model shows no shortfall, with 16,250 of debt still open and counted as recoverable. When it returns after 60 minutes lenders lose 18,888 of 200,000 synthetic units.",
+      "expected": "When service returns after 0, 5, 15 or 30 minutes the model shows no shortfall one minute after the fall ends, with 16,250 of debt still open and counted as recoverable. When it returns after 60 minutes lenders lose 18,888 of 200,000 synthetic units, if a second liquidator with enough money arrives one minute later. Payments are rounded up to whole units.",
       "evidenceKind": "model",
       "reproducibility": "public",
       "dependsOn": [
@@ -389,7 +389,7 @@
         "SEC-20"
       ],
       "title": "USDC loses its price while loan and collateral are both USDC",
-      "expected": "Lenders keep the same number of USDC, and carry the full fall in its dollar value.",
+      "expected": "Lenders are still owed the same number of USDC, part of it by borrowers, and carry the full fall in its dollar value.",
       "evidenceKind": "model",
       "reproducibility": "public",
       "dependsOn": [],
@@ -401,7 +401,7 @@
         "SEC-20"
       ],
       "title": "Reserves reduce a shortfall once",
-      "expected": "100 owed, 93 recoverable and 2 in reserve leave a gross shortfall of 7 and a remaining loss of 5.",
+      "expected": "100 owed, 93 recoverable without the reserve and 2 in reserve leave a gross shortfall of 7 and a remaining loss of 5.",
       "evidenceKind": "model",
       "reproducibility": "public",
       "dependsOn": [],
