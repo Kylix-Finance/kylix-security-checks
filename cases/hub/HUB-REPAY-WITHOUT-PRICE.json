@@ -64,7 +64,21 @@
         ]
       },
       {
-        "step": "timestamp in the future",
+        "step": "timestamp in the future, exactly at the limit",
+        "now": 1000,
+        "feeds": [
+          {
+            "price": "1000000",
+            "timestamp": 1036
+          },
+          {
+            "price": "1000000",
+            "timestamp": 1035
+          }
+        ]
+      },
+      {
+        "step": "timestamp too far in the future",
         "now": 1000,
         "feeds": [
           {
@@ -145,6 +159,18 @@
         "allowed": [
           "repay",
           "supply",
+          "withdraw-without-debt"
+        ]
+      },
+      {
+        "usable": true,
+        "reason": null,
+        "allowed": [
+          "borrow",
+          "liquidate",
+          "repay",
+          "supply",
+          "withdraw-with-debt",
           "withdraw-without-debt"
         ]
       },

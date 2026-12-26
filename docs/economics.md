@@ -5,10 +5,10 @@
 | Value | Definition |
 | --- | --- |
 | Gross shortfall | What lenders are owed, minus what can be recovered after costs. The pool's own buffer and reserves do not count as recovered. Never below zero |
-| Remaining loss | Gross shortfall minus the pool's buffer and reserves. Never below zero |
+| Remaining loss | Gross shortfall minus the buffer and reserves that are set aside for this loss. Never below zero |
 | Unknown | Any missing amount makes every total that depends on it unknown. It is never shown as zero |
 
-Losses are taken from the buffer first, then from protocol reserves, then from lenders. This is the order the contracts are designed to follow. `HUB-RESERVE-ORDER` only shows that a reserve is counted once. It does not test the whole order, and no scenario here runs the contracts. The cash in a pool already includes its buffer and reserves, so take them out of the cash first. Otherwise they are counted twice and the loss looks too small. Example: lenders are owed 100, the pool holds 95 in cash of which 2 are reserves, and 7 of debt is written off. Recovered is 93, the gross shortfall is 7 and lenders lose 5. Amounts are whole numbers in the smallest unit of each asset. Each asset is calculated on its own. Totals in one currency are optional, and losses round up.
+Losses are taken from the buffer first, then from protocol reserves, then from lenders. This is the order the contracts are designed to follow. `HUB-RESERVE-ORDER` only shows that a reserve is counted once. It does not test the whole order, and no scenario here runs the contracts. Buffer and reserves are bookkeeping amounts. They can grow from interest that borrowers still owe, so they are not always cash that a pool holds. What is counted as recovered must leave them out. Otherwise they are counted twice and the loss looks too small. Example: lenders are owed 100, 95 can be recovered of which 2 belong to the reserve. Recovered is 93, the gross shortfall is 7 and lenders lose 5. Amounts are whole numbers in the smallest unit of each asset. Each asset is calculated on its own. Totals in one currency are optional, and losses round up.
 
 ## One result checked by hand
 
@@ -20,9 +20,9 @@ Losses are taken from the buffer first, then from protocol reserves, then from l
 4. Lenders get back 70,000 + 2 × 55,556 = 181,112.
 5. The loss is 200,000 − 181,112 = **18,888**.
 
-Payments are rounded up to whole units. Without that the loss is about 18,889. The first liquidator has enough money for one loan only. The model adds a second one at minute 61. Without it the second loan stays unsettled and the loss is unknown.
+These payments are rounded up to whole units. Without that the loss is about 18,889. The first liquidator has enough money for one loan only. The model adds a second one at minute 61. Without it the second loan stays unsettled and the loss is unknown.
 
-With service back after 0, 5, 15 or 30 minutes, the model shows no shortfall at the end of its period: 183,750 is cash and 16,250 is debt that borrowers still owe. The two loans are partly repaid, and 16,250 of debt is still open. The model counts that debt as recoverable because its collateral still covers the debt and the 8% that a liquidator receives. If it were not repaid later, lenders could still lose money.
+With service back after 0, 5, 15 or 30 minutes, the model shows no shortfall at the end of its period: 183,750 is cash and 16,250 is debt that borrowers still owe. Without the second liquidator it would be 167,500 in cash and 32,500 in debt. The two loans are partly repaid, and 16,250 of debt is still open. The model counts that debt as recoverable because its collateral still covers the debt and the 8% that a liquidator receives. If it were not repaid later, lenders could still lose money.
 
 This replay does not run the contracts.
 

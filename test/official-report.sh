@@ -32,12 +32,15 @@ curl -fsSL --max-filesize "$limit" -o "$work/report.tar.gz" -- "$file"
 echo "   file $(sha256sum "$work/report.tar.gz" | cut -d' ' -f1)"
 
 # Look before unpacking: a limited size, and only plain files and folders with simple names.
+gzip -t "$work/report.tar.gz" 2>/dev/null || { echo "The report file is damaged"; exit 1; }
 gzip -dc "$work/report.tar.gz" 2>/dev/null | head -c $((limit + 1)) > "$work/report.tar" || true
 if [ "$(stat -c %s "$work/report.tar")" -gt "$limit" ]; then echo "The report is too large"; exit 1; fi
 tar -tvf "$work/report.tar" > "$work/types"
 tar -tf "$work/report.tar" > "$work/names"
 if grep -qv '^[-d]' "$work/types" || grep -qvE '^(report|archive)/([A-Za-z0-9_-][A-Za-z0-9._-]*/?)*$' "$work/names" || [ -n "$(sort "$work/names" | uniq -d)" ] || [ "$(wc -l < "$work/names")" -gt 1000 ]; then echo "The report holds an unexpected file"; exit 1; fi
 tar -xf "$work/report.tar" -C "$work/files" --no-same-owner --no-same-permissions
+# A file with holes can be larger than the archive it came from.
+if [ "$(du -sb "$work/files" | cut -f1)" -gt "$((limit * 2))" ]; then echo "The report is too large"; exit 1; fi
 
 echo "2. Check the files, the attestation, both Hub records, the results, the live contracts and the history"
 node src/verify.mjs --release "$work/files/report" --rpc "$rpc" --eth-rpc "$eth_rpc" --replay --archive "$work/files/archive"
