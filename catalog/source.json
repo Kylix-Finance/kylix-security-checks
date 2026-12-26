@@ -375,7 +375,7 @@
         "SEC-20"
       ],
       "title": "A 40% price fall in one hour with delayed settlement",
-      "expected": "When service returns after 0, 5, 15 or 30 minutes the model shows no shortfall one minute after the fall ends, with 16,250 of debt still open and counted as recoverable. When it returns after 60 minutes lenders lose 18,888 of 200,000 synthetic units, if a second liquidator with enough money arrives one minute later. Payments are rounded up to whole units.",
+      "expected": "A second liquidator with enough money arrives one minute after the fall ends. When service returns after 0, 5, 15 or 30 minutes the model then shows no shortfall, with 16,250 of debt still open and counted as recoverable. When it returns after 60 minutes lenders lose 18,888 of 200,000 synthetic units. Payments limited by the collateral are rounded up to whole units.",
       "evidenceKind": "model",
       "reproducibility": "public",
       "dependsOn": [
