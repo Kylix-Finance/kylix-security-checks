@@ -18,7 +18,9 @@ No official report has been published yet.
 
 **No control is marked as passed.** The six scenarios are models. Each control also needs evidence from the contracts, from operators or from finalized Hub blocks, which is not included yet.
 
-**Not in use yet:** the publisher account is registered, but it has signed no record. The workflow has never run and is not approved in `policy/trust.json`. Provenance stays "unknown" until the workflow is approved there and a run has an attestation. A Hub record stays "unknown" until its receipt is available.
+**Not in use yet:** the publisher account is registered, but it has signed no record. The `Assess Hub` workflow has never run and is not approved in `policy/trust.json`. Provenance stays "unknown" until the workflow is approved there and a run has an attestation. A Hub record stays "unknown" until its receipt is available.
+
+**No check by someone outside Kylix has been published yet. You can be the first.** The [Clean machine](https://github.com/Kylix-Finance/security/actions/workflows/clean-machine.yml) workflow repeats the public checks on a new GitHub server, without private access. Kylix wrote and runs it, so it is not an outside review or an audit.
 
 ## Reproduce
 

@@ -33,6 +33,16 @@ To check only some of them, add `--require integrity,reproducibility`. Add `--js
 
 **A genuine report can contain failed checks.** Read the case results too.
 
+## Repeat our clean-machine check
+
+```bash
+bash test/clean-machine.sh
+```
+
+It downloads this repository again into an empty folder without an account and runs the tests. Then it makes a trial report, compares it with Hub, changes one result and requires the verifier to refuse it. The [Clean machine](https://github.com/Kylix-Finance/security/actions/workflows/clean-machine.yml) workflow runs the same script on a new GitHub server after every change. Reading its log needs a free GitHub account, and GitHub deletes old logs.
+
+It does not check an official report, an attestation or a Hub record, because none exists yet. Set `HUB_ETH_RPC` to use your own Hub connection.
+
 ## What you still trust
 
 - Evidence other than a replayed model earns no credit yet. No check for it exists in this version.
