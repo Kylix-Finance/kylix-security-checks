@@ -424,12 +424,20 @@ contract RoundingTest {
         uint256 mine = own[a][who].deposit;
         if (mine == 0) return; // nothing was left
         require(owed(mine, was.l) < step_(a), "more than one unit was left");
-        vm.prank(who);
-        require(core.closeDustPosition(a, 0) == mine, "all shares close");
+        closeLeftover(a, who, 0, mine);
         own[a][who].deposit = 0;
         check(a, who);
         _paidOut(a, was, mine, mine, 0, step_(a));
         done(Did.CloseDeposit, a);
+    }
+
+    /// Closes all shares. The owner gets nothing, and nothing leaves the wallet.
+    function closeLeftover(address a, address who, uint8 kind, uint256 mine) private {
+        uint256[3] memory had;
+        for (uint256 i; i < 3; ++i) had[i] = wallet(assets[i], who);
+        vm.prank(who);
+        require(core.closeDustPosition(a, kind) == mine, "not all shares were closed");
+        for (uint256 i; i < 3; ++i) require(wallet(assets[i], who) == had[i], "closing a leftover changed the wallet");
     }
 
     /// A visitor has two collaterals and a small loan, and takes all of one collateral out.
@@ -479,7 +487,10 @@ contract RoundingTest {
             if (share) core.setReserveFactor(a, next.reserveFactorPpb);
             else core.setRateModel(a, next.rateModel);
             same(was.l, saves(a).l);
-            unchanged(a, next);
+            for (uint256 j; j < 3; ++j) {
+                unchanged(assets[j], assets[j] == a ? next : config(assets[j]));
+                look(assets[j]);
+            }
         }
         if (different) done(share ? Did.ChangeReserveShare : Did.ChangeRate, a);
     }
@@ -554,11 +565,18 @@ contract RoundingTest {
         (receipt.claims[indexOf(c)], receipt.raw[indexOf(c)]) = (r.claimShares, r.claimRaw);
     }
 
+    /// Each entry of a receipt names one of the three assets and is not empty.
+    function entry(address a, uint256 shares) private view returns (uint256 i) {
+        i = indexOf(a);
+        require(a == assets[i] && shares != 0, "the receipt has a strange entry");
+    }
+
     function keep(Kylix.DustResult memory r) private {
         (receipt.exists, receipt.poolDebt, receipt.paid, receipt.burned, receipt.removed, receipt.badDebt) = (true, true, r.paid, r.burned, r.debtRemoved, r.badDebt);
         receipt.poolRemoved = r.poolDebtRemoved;
         for (uint256 i; i < r.claims.length; ++i) {
-            uint256 j = indexOf(r.claims[i].asset);
+            uint256 j = entry(r.claims[i].asset, r.claims[i].shares);
+            require(receipt.claims[j] == 0, "the receipt names a collateral twice");
             (receipt.claims[j], receipt.raw[j]) = (r.claims[i].shares, r.claims[i].raw);
         }
     }
@@ -567,7 +585,8 @@ contract RoundingTest {
         keep(Kylix.DustResult(r.id, r.paid, r.firstBurned + r.secondBurned, r.firstRemoved + r.secondRemoved, r.poolDebtRemoved, 0, r.badDebt, r.claims));
         (receipt.losses, receipt.first, receipt.firstRemoved) = (true, r.firstBurned, r.firstRemoved);
         for (uint256 i; i < r.losses.length; ++i) {
-            uint256 j = indexOf(r.losses[i].asset);
+            uint256 j = entry(r.losses[i].asset, r.losses[i].shares);
+            require(receipt.lost[j] == 0, "the receipt names a loss twice");
             (receipt.lost[j], receipt.buffer[j], receipt.reserves[j]) = (r.losses[i].shares, r.losses[i].buffer, r.losses[i].reserves);
             (receipt.individual[j], receipt.total[j]) = (r.losses[i].individual, r.losses[i].total);
             (receipt.lenders[j], receipt.extra[j]) = (r.losses[i].lenders, r.losses[i].extra);
@@ -898,8 +917,7 @@ contract RoundingTest {
             if (kind == 1) { lastUnit(a, mine); return; }
         }
         require(owed(mine, was.l) < step_(a), "the claim is not a leftover");
-        vm.prank(LIQUIDATOR);
-        require(core.closeDustPosition(a, 1) == mine, "all claim shares close");
+        closeLeftover(a, LIQUIDATOR, 1, mine);
         own[a][LIQUIDATOR].claim = 0;
         check(a, LIQUIDATOR);
         _paidOut(a, was, mine, mine, 0, step_(a));
@@ -946,8 +964,7 @@ contract RoundingTest {
         uint256 mine = own[a][who].deposit;
         if (mine == 0) return;
         require(owed(mine, was.l) < step_(a), "the deposit is not a leftover");
-        vm.prank(who);
-        require(core.closeDustPosition(a, 0) == mine, "a deposit could not leave");
+        closeLeftover(a, who, 0, mine);
         own[a][who].deposit = 0;
         check(a, who);
         _paidOut(a, was, mine, mine, 0, step_(a));
