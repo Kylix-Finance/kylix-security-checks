@@ -23,6 +23,7 @@ Before you deposit, you should know how you could lose money, and you should not
 | How does a loan affect withdrawals? | [Compare a local example with a loan and a real withdrawal without debt](proofs/sec-04/README.md). |
 | Which browser build am I getting? | [Compare the public browser file with the 27 December release observation](proofs/sec-22/README.md). |
 | What if the app cannot read Hub? | [See four browser recovery measurements](proofs/sec-19/README.md). These timings come from isolated examples. |
+| What happened during an upgrade? | [Compare the three empty Hub pools and a local example with deposits and debt](proofs/sec-11/README.md). |
 | Who can change a lending rule? | [Compare current roles, a completed timelock operation and a local change to pool limits](proofs/sec-10/README.md). |
 | Can I repay during a pause? | [Compare a risk pause with a full halt and check two Hub recovery transactions](proofs/sec-24/README.md). |
 | What can I use now? | Six calculated examples, tests of rounding, deposits and withdrawals, two USDC checks, a browser build comparison and recovery observations. They cannot tell you whether your own deposit is safe |
