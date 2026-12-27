@@ -59,6 +59,13 @@ try {
     console.log(`Report ${result.reportId ?? 'not readable'}`)
     for (const [name, d] of Object.entries(result.dimensions)) console.log(`${name.padEnd(16)} ${d.status.padEnd(9)} ${d.reason ?? d.source}`)
     for (const c of result.coverage?.cases.filter(c => c.state !== 'passed') ?? []) console.log(`case ${c.id}: ${c.state}`)
+    // The report's own words. Escaped, because they are printed even when a check above failed.
+    if (!result.coverage) console.log('The report states: results not readable')
+    else {
+      const count = Object.values(result.coverage.controls).reduce((n, c) => ({ ...n, [c.state]: (n[c.state] ?? 0) + 1 }), {})
+      console.log(`The report states: ${result.coverage.cases.filter(c => c.state === 'passed').length} of ${result.coverage.cases.length} cases passed. Controls: ${Object.entries({ passed: 0, ...count }).map(([k, n]) => `${n} ${k}`).join(', ')}`)
+    }
+    for (const text of result.limitations) console.log(`The report states a limit: ${JSON.stringify(text).replace(/[^\x20-\x7e]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}`)
     if (result.drift?.reassess.length) console.log(`Check again: ${result.drift.reassess.join(', ')}`)
     console.log('The Hub answers come from the RPC you chose. Use your own node if you do not want to trust one.')
   }

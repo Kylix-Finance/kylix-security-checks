@@ -1,6 +1,6 @@
 # Publishing a record on Hub
 
-**Status: ready to review, not in use.** The publisher is registered, but nothing has been signed.
+**Status: in use.** The publisher signed the first scope, for `HUB-CHECK-1`, on 27 December 2026 in Hub block 24,921,908.
 
 Two records are needed for each campaign, in this order. `SCOPE` fixes the checks before the run. `REPORT` fixes the results after it. Each one is a `System.remark_with_event` transaction with this text:
 
