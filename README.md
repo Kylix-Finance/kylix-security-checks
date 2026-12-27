@@ -12,7 +12,7 @@ Before you deposit, you should know how you could lose money, and you should not
 
 | Question | Answer |
 | --- | --- |
-| Is there an official security report? | **Yes, the first one:** [HUB-R0001](https://github.com/Kylix-Finance/kylix-security-checks/releases/tag/HUB-R0001), 27 December 2026. It describes Kylix on that day and counts as out of date after 26 January 2027, or earlier if Kylix changes. All 6 examples gave the expected results, but **none of the 24 safety checks we planned is fully proven yet** |
+| Is there an official security report? | **Yes, the first one:** [HUB-R0001](https://github.com/Kylix-Finance/kylix-security-checks/releases/tag/HUB-R0001), 27 December 2026. It describes Kylix on that day and counts as out of date after 26 January 2027, 00:58 UTC, or earlier if Kylix changes. All 6 examples gave the expected results, but **none of the 24 safety checks we planned is fully proven yet**. **[See it in charts](reports/HUB-R0001/README.md)** |
 | Has a person outside Kylix checked this? | **No such check has been published** |
 | Is this an audit? | **No.** Kylix chose, wrote and runs these checks |
 | Does this prove that Kylix is safe? | **No.** You can lose money in any lending app |

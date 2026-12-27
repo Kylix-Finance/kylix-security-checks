@@ -1,0 +1,1 @@
+{"caseId":"HUB-RESERVE-ORDER","observed":{"outcome":{"absorbedBy":[{"amount":"2","party":"protocol-reserve"},{"amount":"5","party":"lenders"}],"assetId":"synthetic-stable","decimals":0,"grossShortfall":"7","reservesUsed":"2","residualShortfall":"5","unknown":[]}}}
