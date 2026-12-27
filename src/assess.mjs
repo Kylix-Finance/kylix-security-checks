@@ -24,6 +24,14 @@ if (missing.length) throw new Error(`Could not read from Hub: ${missing.join(', 
 
 // The second word of the limits is the borrow cap.
 const borrowCap = BigInt(`0x${live.components['usdc-limits'].value.slice(66, 130)}`)
+// Hub's own version at the same block. It comes from another RPC, because the Ethereum one does not give it.
+const hub = rpcSource('https://polkadot-asset-hub-rpc.polkadot.io')
+const blockHash = await hub('chain_getBlockHash', [live.block])
+if (typeof blockHash !== 'string' || !/^0x[0-9a-f]{64}$/.test(blockHash)) throw new Error('Could not find the Hub block')
+const { specName, specVersion } = await hub('state_getRuntimeVersion', [blockHash])
+if (specName !== 'statemint' || !Number.isSafeInteger(specVersion)) throw new Error('Could not read the Hub version')
+const kinds = JSON.stringify(policy).match(/"kind":"(code|storage|call)"/g), reads = kind => kinds.filter(k => k.includes(`"${kind}"`)).length
+if (kinds.length !== Object.keys(live.components).length) throw new Error('The list of contract values changed')
 const limitations = [
   'All cases are models with synthetic inputs. They do not run the contracts.',
   'No control has complete evidence.',
@@ -32,8 +40,9 @@ const limitations = [
   'In the cases, "allowed" means that the price rule permits the action. Other limits can still refuse it.',
   'In one synthetic case the price falls 40% in one hour, liquidation is down for 60 minutes and lenders lose 18,888 of 200,000. It assumes no buffer, no reserves, payments rounded up to whole units and a second liquidator at minute 61. Real losses could be larger.',
   'In the same case with outages of 0, 5, 15 and 30 minutes no loss is shown, because 16,250 of unpaid debt counts as recoverable.',
-  'The app build, the off-chain services and the Hub runtime version are not compared.',
-  `Contract values were read from one RPC at Hub block ${live.block}.`
+  'The app build and the off-chain services are not compared.',
+  `Hub ran version ${specVersion} at that block. The verifier does not check whether it has changed since.`,
+  `Only the ${kinds.length} contract values listed in this report were read, from one RPC at Hub block ${live.block}: ${reads('code')} code hashes, ${reads('storage')} stored proxy address and ${reads('call')} results of read functions or parts of them. The verifier counts the code of the two price sources as configuration, not as code.`
 ]
 
 const time = ms => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z')
