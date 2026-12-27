@@ -12,6 +12,7 @@
     "build": "node src/build-catalog.mjs",
     "examples": "node src/examples.mjs",
     "replay": "node src/replay.mjs --catalog catalog/hub.json",
+    "sec-03": "node proofs/sec-03/run.mjs",
     "sec-04": "node proofs/sec-04/run.mjs",
     "sec-05": "node proofs/sec-05/run.mjs",
     "sec-10": "node proofs/sec-10/run.mjs",
