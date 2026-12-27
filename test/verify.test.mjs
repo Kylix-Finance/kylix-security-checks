@@ -12,7 +12,7 @@ import { reportFor } from './helpers.mjs'
 import { rejected } from '../src/attestation.mjs'
 import { evidenceOf, publicAttempts, replay, sameResults } from '../src/replay.mjs'
 
-const catalogBytes = readFileSync(new URL('../catalog/hub.json', import.meta.url)), catalog = parseStrict(catalogBytes)
+const catalogBytes = readFileSync(new URL('../reports/HUB-R0001/data/catalog.json', import.meta.url)), catalog = parseStrict(catalogBytes)
 const NOW = Date.parse('2026-12-24T00:00:00Z') / 1000
 const release = [['core-code', 'contract-code', 'c1'], ['core-implementation', 'contract-code', 'i1'], ['oracle', 'oracle-policy', 'o1'], ['caps', 'caps', '1'],
   ['risk', 'risk-parameters', 'r'], ['roles', 'authorities', 'a'], ['app', 'wallet-build', 'w'], ['service', 'service-configuration', 's']].map(([component, category, value]) => ({ component, category, value }))

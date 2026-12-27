@@ -1,3 +1,4 @@
+import { browserComponent, runProofs, sameProofs, second } from './proof-run.mjs'
 import { execFile } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -41,12 +42,27 @@ try {
       if (!/^0x[0-9a-f]{64}$/.test(blockHash) || !Number.isSafeInteger(extrinsicIndex)) throw new Error('Invalid receipt')
       return collect(rpcSource(o.rpc), { blockHash, extrinsicIndex })
     }),
-    deployment: o['eth-rpc'] && (() => deploymentFrom(o['eth-rpc'], local('policy/hub-deployment.json'))),
-    replay: o.replay && ((catalog, attempts) => {
-      const own = readFileSync(new URL('catalog/hub.json', root))
-      if (digest(canonical(catalog)) !== digest(own)) throw new Error('This copy of the tools belongs to another campaign')
-      return sameResults(replay(root).attempts, attempts)
+    deployment: o['eth-rpc'] && (async campaign => {
+      const live = await deploymentFrom(o['eth-rpc'], local('policy/hub-deployment.json'))
+      if (campaign === second) {
+        let value = null
+        if (o.replay) {
+          try {
+            const response = await fetch('https://app.kylix.finance/kylix_client_bg.wasm', { redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(30000) })
+            if (response.status === 200) value = digest(await response.arrayBuffer())
+          } catch { /* No reading means unknown. */ }
+        }
+        live.components[browserComponent.component] = { category: browserComponent.category, value }
+      }
+      return live
     }),
+    replay: o.replay && ((catalog, attempts) => {
+      const path = catalog.campaignId === 'HUB-CHECK-1' ? 'reports/HUB-R0001/data/catalog.json' : 'catalog/hub.json'
+      const own = readFileSync(new URL(path, root))
+      if (digest(canonical(catalog)) !== digest(own)) throw new Error('This copy of the tools belongs to another campaign')
+      return sameResults(replay(root, path).attempts, attempts)
+    }),
+    proofs: o.replay && ((catalog, attempts, files) => sameProofs(catalog, runProofs(catalog), attempts, files)),
     history: o.archive && (() => {
       const { history, problems } = audit(resolve(o.archive), checkpoint)
       return { ...history, problems: problems.length }
@@ -63,7 +79,7 @@ try {
     if (!result.coverage) console.log('The report states: results not readable')
     else {
       const count = Object.values(result.coverage.controls).reduce((n, c) => ({ ...n, [c.state]: (n[c.state] ?? 0) + 1 }), {})
-      console.log(`The report states: ${result.coverage.cases.filter(c => c.state === 'passed').length} of ${result.coverage.cases.length} cases passed. Controls: ${Object.entries({ passed: 0, ...count }).map(([k, n]) => `${n} ${k}`).join(', ')}`)
+      console.log(`Evidence checked: ${result.coverage.cases.filter(c => c.state === 'passed').length} of ${result.coverage.cases.length} cases passed. Controls: ${Object.entries({ passed: 0, ...count }).map(([k, n]) => `${n} ${k}`).join(', ')}`)
     }
     for (const text of result.limitations) console.log(`The report states a limit: ${JSON.stringify(text).replace(/[^\x20-\x7e]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}`)
     if (result.drift?.reassess.length) console.log(`Check again: ${result.drift.reassess.join(', ')}`)

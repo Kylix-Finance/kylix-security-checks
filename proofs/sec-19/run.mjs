@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 
 const load = file => JSON.parse(readFileSync(new URL(file, import.meta.url)))
 const record = load('./observations.json')
-const release = load('../sec-22/record.json')
+const release = load('../sec-22/bf266940.json')
 
 function check(r) {
   assert.equal(r.revision, release.source, 'release revision')

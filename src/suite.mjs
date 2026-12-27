@@ -1,0 +1,76 @@
+import { readFileSync } from 'node:fs'
+import { canonical, digest } from './canonical.mjs'
+
+// Explicit paths keep build caches, logs and local files outside the public scope.
+// The original model runner retains its own digest for HUB-R0001 replay.
+const files = [
+  '.github/workflows/assess-hub.yml',
+  '.node-version',
+  'package-lock.json',
+  'package.json',
+  'policy/hub-deployment.json',
+  'proofs/accounting.mjs',
+  'proofs/governance.mjs',
+  'proofs/hub-usdc.mjs',
+  'proofs/sec-03/Borrowing.t.sol',
+  'proofs/sec-03/run.mjs',
+  'proofs/sec-04/Withdrawal.t.sol',
+  'proofs/sec-04/run.mjs',
+  'proofs/sec-05/Deposit.t.sol',
+  'proofs/sec-05/run.mjs',
+  'proofs/sec-06/Repayment.t.sol',
+  'proofs/sec-06/run.mjs',
+  'proofs/sec-09/foundry.toml',
+  'proofs/sec-09/hub.mjs',
+  'proofs/sec-09/run.mjs',
+  'proofs/sec-09/test/Kylix.sol',
+  'proofs/sec-09/test/Rounding.t.sol',
+  'proofs/sec-10/Administration.t.sol',
+  'proofs/sec-10/run.mjs',
+  'proofs/sec-11/Upgrade.t.sol',
+  'proofs/sec-11/previous.json',
+  'proofs/sec-11/run.mjs',
+  'proofs/sec-12/plans.json',
+  'proofs/sec-12/plans.mjs',
+  'proofs/sec-12/run.mjs',
+  'proofs/sec-17/Interest.t.sol',
+  'proofs/sec-17/run.mjs',
+  'proofs/sec-19/observations.json',
+  'proofs/sec-19/run.mjs',
+  'proofs/sec-21/providers.mjs',
+  'proofs/sec-21/run.mjs',
+  'proofs/sec-22/record.json',
+  'proofs/sec-22/bf266940.json',
+  'proofs/sec-22/run.mjs',
+  'proofs/sec-24/Emergency.t.sol',
+  'proofs/sec-24/run.mjs',
+  'reports/HUB-R0001/data/manifest.json',
+  'schema/ai-review.json',
+  'schema/catalog.json',
+  'schema/common.json',
+  'schema/external-review.json',
+  'schema/finding.json',
+  'schema/index.json',
+  'schema/manifest.json',
+  'schema/report.json',
+  'src/anchor.mjs',
+  'src/assess.mjs',
+  'src/catalog.mjs',
+  'src/deployment.mjs',
+  'src/manifest.mjs',
+  'src/proof-run.mjs',
+  'src/repeat-proofs.mjs',
+  'src/public-text.mjs',
+  'src/rpc.mjs',
+  'src/schema.mjs',
+  'src/suite.mjs',
+  'src/verify-core.mjs',
+  'src/verify.mjs',
+]
+
+export function suiteBytes() {
+  return canonical(files.map(path => {
+    const bytes = readFileSync(new URL('../' + path, import.meta.url))
+    return { path, size: bytes.length, sha256: digest(bytes) }
+  }))
+}

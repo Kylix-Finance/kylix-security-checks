@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "campaignId": "HUB-CHECK-1",
+  "campaignId": "HUB-CHECK-2",
   "network": {
     "chainId": "420420419",
     "genesis": "68d56f15f85d3136970ec16946040bc1752654e906147f7e43e9d539d7c3de2f"
@@ -418,6 +418,234 @@
       "reproducibility": "public",
       "dependsOn": [],
       "fixture": "cases/hub/HUB-UNKNOWN-RECOVERY.json"
+    },
+    {
+      "id": "HUB-SEC-03-TEST",
+      "controls": [
+        "SEC-03"
+      ],
+      "title": "Borrowing limit",
+      "expected": "The local borrower stays within collateral capacity. A refusal leaves balances unchanged.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-04-TEST",
+      "controls": [
+        "SEC-04"
+      ],
+      "title": "Collateral withdrawal",
+      "expected": "The local loan limits withdrawals of its collateral.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-04-HUB",
+      "controls": [
+        "SEC-04"
+      ],
+      "title": "Debt-free payout",
+      "expected": "The recorded USDC withdrawal settles with the expected reduction in shares and cash.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-05-TEST",
+      "controls": [
+        "SEC-05"
+      ],
+      "title": "Deposit accounting",
+      "expected": "Three assets credit the expected shares after rounding down.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-05-HUB",
+      "controls": [
+        "SEC-05"
+      ],
+      "title": "USDC deposit",
+      "expected": "The recorded deposit moves 0.1 USDC and adds the expected shares.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-06-TEST",
+      "controls": [
+        "SEC-06"
+      ],
+      "title": "Excess repayment",
+      "expected": "Only the amount owed is retained in the local repayment example.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-09-TEST",
+      "controls": [
+        "SEC-09"
+      ],
+      "title": "Rounding",
+      "expected": "Rounding stays within one transferable unit in each tested operation and remainders are accounted for.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-10-TEST",
+      "controls": [
+        "SEC-10"
+      ],
+      "title": "Lending parameters",
+      "expected": "A local change of limits follows the recorded authority rules.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-10-HUB",
+      "controls": [
+        "SEC-10"
+      ],
+      "title": "Administration",
+      "expected": "Recorded roles and one completed operation match the expected delay and authority.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-11-TEST",
+      "controls": [
+        "SEC-11"
+      ],
+      "title": "Upgrade with debt",
+      "expected": "Balances survive the local upgrade with deposits and a loan.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-11-HUB",
+      "controls": [
+        "SEC-11"
+      ],
+      "title": "Upgrade of empty pools",
+      "expected": "Three empty pool records agree across the recorded upgrade.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-12-HUB",
+      "controls": [
+        "SEC-12"
+      ],
+      "title": "USDC allowance",
+      "expected": "The sampled allowance is zero at the end of the deposit block.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-17-TEST",
+      "controls": [
+        "SEC-17"
+      ],
+      "title": "Loan interest",
+      "expected": "The sample loan balance follows the expected interest calculation.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-19-OPS",
+      "controls": [
+        "SEC-19"
+      ],
+      "title": "Browser recovery",
+      "expected": "Four isolated browser recovery measurements meet the recorded time limits for this build.",
+      "evidenceKind": "operator-observation",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-21-HUB",
+      "controls": [
+        "SEC-21"
+      ],
+      "title": "USDC movements",
+      "expected": "Pool and wallet changes reconcile across the recorded deposit and withdrawal.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-22-OPS",
+      "controls": [
+        "SEC-22"
+      ],
+      "title": "Browser build",
+      "expected": "The served browser file matches the observed release and the operator recorded matching package, lock and server digests.",
+      "evidenceKind": "operator-observation",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-24-TEST",
+      "controls": [
+        "SEC-24"
+      ],
+      "title": "Repayment modes",
+      "expected": "Local repayment succeeds under a risk pause and stops during a full halt.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-24-HUB",
+      "controls": [
+        "SEC-24"
+      ],
+      "title": "Recovery transitions",
+      "expected": "Two recorded operations move the system from halt to risk pause and then to normal.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-19-SERVICES",
+      "controls": [
+        "SEC-19"
+      ],
+      "title": "Service recovery beyond the browser",
+      "expected": "Recovery times and dependencies are measured across the services used by the app.",
+      "evidenceKind": "operator-observation",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
     }
   ]
 }

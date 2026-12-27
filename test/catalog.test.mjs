@@ -50,7 +50,7 @@ test('a skipped case needs a reason, survives, and prevents full coverage', () =
   const out = validateCoverage(catalog, report)
   assert.equal(out.counts.cases.skipped, 1)
   const control = catalog.cases[0].controls[0]
-  assert.equal(out.controls.find(c => c.id === control).state, 'partial')
+  assert.equal(out.controls.find(c => c.id === control).state, 'pending')
   report.attempts[0].reason = null
   assert.throws(() => validateCoverage(catalog, report), /reason/i)
 })
