@@ -16,11 +16,11 @@ cd kylix-security-checks
 npm run sec-09
 ```
 
-It takes about four minutes, plus the first download. The last line must start with `PASSED`. The command:
+It takes about six minutes, plus the first download. The last line must start with `PASSED`. The command:
 
 1. reads 11 Kylix contracts from the newest final block on Hub, and checks that their code is the code in report HUB-R0001
-2. checks that the test uses the same pool settings as Hub. Only the caps differ: they are open in the test
-3. runs 256 random histories of 40 steps, one fixed history of 4,000 steps, and three tests in which lenders lose everything. After each one, everybody repays and leaves
+2. checks that the test uses the same pool settings as Hub. Two things differ: in the test, the caps are open and all three pools are active. The command does not compare those two
+3. runs 256 random histories of 40 steps, one fixed history of 5,000 steps, and three tests in which lenders lose everything. After each one, everybody repays and leaves
 4. puts seven rounding bugs into copies of the code, one at a time. The tests must notice each one
 
 If Kylix installs a newer version, the command stops and says so. The proof is only for the version it names.
@@ -36,9 +36,12 @@ The test calculates every expected amount and share itself, and keeps its own re
 | Interest | The number that all loans grow with follows from the yearly rate that Kylix chose and the time that passed. It may differ from the calculation by 2 parts in 10^18 plus two of its smallest steps. The interest charged goes completely to lenders, reserves and the rounding buffer. Reserves get 10%, rounded down |
 | Reserves and added capital | The amount that moves is exact |
 | Liquidation of a part | The liquidator pays the value of the debt shares they remove, rounded up to a transferable amount. The collateral is calculated from the fall in the borrower's rounded debt, which can be one unit less than the payment. They receive exactly the calculated collateral, never more than 108% of the value of that fall. Compared with that value in whole smallest units, rounding takes at most 0.000003 USDC or USDt, or 0.0000000001 DOT |
-| Liquidation of all remaining collateral | Two payments are tried. One that covers the collateral with the 8% on top is accepted, and one that is about 1% lower is refused. The exact limit between them is not tested |
+| Liquidation of exactly the last collateral | The same payment and collateral rules. In the same call, the rest of the loan becomes a loss |
+| Liquidation of all remaining collateral, worth less than 1 USD | Two payments are tried. One that covers the collateral with the 8% on top is accepted, and one that is about 1% lower is refused. The exact limit between them is not tested |
+| Closing a leftover | Works only below one transferable unit, because it pays nothing. Kylix refuses it for a deposit or liquidated collateral worth one unit or more |
+| A changed setting | Interest up to that moment is saved with the old reserve share or rate, and nothing else changes |
 | Loss | The whole remaining loan is closed. The rounding buffer pays first, then reserves, then lenders. What rounding takes on top stays in the buffer. Other people's loans do not change |
-| After every step | Cash plus loans equals deposits plus reserves plus buffer. Kylix really holds that cash. Every person in the test owns the calculated shares |
+| After every step | Cash plus loans equals deposits plus reserves plus buffer. Kylix really holds that cash. Every person in the test owns the calculated shares. No pool has changed without a reason that the test calculated |
 | After everybody leaves | The money left is exactly the reserves plus the buffer, and the 0.01 USDC or USDt that Kylix keeps in the account for Hub |
 
 Some borrowers have two loans or two collaterals, and some collateral is in the same asset as the loan. Some losses happen while an earlier liquidator still has collateral in the pool.
@@ -57,7 +60,7 @@ Interest and losses are shared through one number for the whole pool. Rounding t
 - **No human has audited the code.** AI models wrote and reviewed this proof for Kylix.
 - **It does not check which interest rate Kylix chooses,** only that the rate is between 3% and 80% a year and that the interest follows from it.
 - The code runs in a standard Ethereum test program, not in Hub's own. The accounts, amounts, prices and tokens are invented. The test tokens always transfer the exact amount.
-- Both price sources always agree in the test. One separate account does all liquidations, so nobody liquidates their own loan. Repayments are offered in whole transferable units. To reach a loss without a liquidation, the test first tells Kylix to treat the collateral as worthless, which on Hub only the founders can do.
+- Both price sources always agree in the test. One separate account does all liquidations, so nobody liquidates their own loan. Repayments are offered in whole transferable units. To reach a loss without a liquidation, the test first tells Kylix to treat the collateral as worthless, which on Hub needs a governance decision.
 - When a pool has too little cash for a withdrawal, another person in the test often deposits first. On Hub, you may have to wait until someone repays or deposits.
 - All pools and borrowing are open in the test. On Hub, they can be closed or limited.
 - The largest single deposit in the test is about 20 million tokens. Larger amounts are not tested. Neither are the limits that stop a pool when its numbers become extremely large.
