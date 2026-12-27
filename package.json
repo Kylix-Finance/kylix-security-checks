@@ -19,6 +19,7 @@
     "sec-10": "node proofs/sec-10/run.mjs",
     "sec-11": "node proofs/sec-11/run.mjs",
     "sec-12": "node proofs/sec-12/run.mjs",
+    "sec-17": "node proofs/sec-17/run.mjs",
     "sec-19": "node proofs/sec-19/run.mjs",
     "sec-21": "node proofs/sec-21/run.mjs",
     "sec-21:providers": "node proofs/sec-21/providers.mjs",
