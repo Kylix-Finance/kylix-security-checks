@@ -1,1 +1,6 @@
 node_modules
+proofs/*/bug-*
+proofs/*/cache
+proofs/*/code
+proofs/*/out
+proofs/*/tools

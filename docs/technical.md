@@ -9,6 +9,7 @@
 | `src/anchor.mjs`, `src/receipt.mjs` | Prepares and checks the records on Hub. Never signs |
 | `src/archive.mjs`, `src/history.mjs` | Keeps the reports added to it, including failed and withdrawn ones, and records cancelled campaigns |
 | `src/report-page.mjs`, `reports/` | Draws the charts of a report from its own files, as a page for GitHub and as one that works offline. They are only for reading |
+| `proofs/sec-09/` | Tests how the live contract code rounds amounts. [What it shows and its limits](../proofs/sec-09/README.md) |
 | `src/reconcile.mjs` | Lists what is missing before a report is complete, and who owns it |
 
 ## What is not proven yet
