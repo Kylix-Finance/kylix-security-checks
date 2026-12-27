@@ -21,7 +21,8 @@ Before you deposit, you should know how you could lose money, and you should not
 | Did the token transfers match the records? | [One USDC deposit and withdrawal matched the cash and share records](proofs/sec-21/README.md). This is partial evidence for SEC-21, outside the signed report. |
 | Does a deposit credit the right shares? | [Check deposits for three assets locally and one historical USDC deposit on Hub](proofs/sec-05/README.md). |
 | How does a loan affect withdrawals? | [Compare a local example with a loan and a real withdrawal without debt](proofs/sec-04/README.md). |
-| What can I use now? | Six calculated examples, tests of rounding, deposits and withdrawals, and two USDC checks. They cannot tell you whether your own deposit is safe |
+| Which browser build am I getting? | [Compare the public browser file with the 27 December release observation](proofs/sec-22/README.md). |
+| What can I use now? | Six calculated examples, tests of rounding, deposits and withdrawals, two USDC checks and a browser build comparison. They cannot tell you whether your own deposit is safe |
 
 ## What could happen to my money?
 
