@@ -21,7 +21,7 @@ contract RoundingTest {
     enum Did {
         Supply, Borrow, Repay, RepayAll, Withdraw, WithdrawAll, CloseDeposit, Interest, CollectReserves, AddCapital,
         Liquidate, LiquidateDust, LiquidateTerminal, AbsorbDebt, RedeemClaim, CloseClaim, SupplierLoss, SecondCollateral, SecondLoan, SameAssetClaim, OldClaimInLoss, RedeemWholeClaim, RepayCoversAll, LiquidateWholeLoan,
-        LiquidateAllCollateral, RefuseDeposit, RefuseClaim, ChangeReserveShare, ChangeRate
+        LiquidateAllCollateral, RefuseDeposit, RefuseClaim, WithdrawAllWithLoan, ChangeReserveShare, ChangeRate
     }
 
     event log_named_string(string key, string value);
@@ -157,6 +157,7 @@ contract RoundingTest {
         } else {
             interest(a, was, p, k.sampledRate);
         }
+        require(p.l.exhausted == was.l.exhausted && p.l.terminal == was.l.terminal, "interest changed the status of a pool");
         require(p.l.cash == was.l.cash && p.l.supplyShares == was.l.supplyShares && p.l.debtShares == was.l.debtShares, "interest moved money");
     }
 
@@ -233,7 +234,7 @@ contract RoundingTest {
         require(msg.sender == address(this), "only the test");
         address a = assets[draw(3)];
         address who = people[draw(4)];
-        uint256 kind = draw(19);
+        uint256 kind = draw(20);
         if (kind < 3) supply(a, who, amount(a));
         else if (kind < 5) borrow(a, who, amount(a));
         else if (kind == 5) repay(a, who, 1 + draw(99), false);
@@ -245,6 +246,7 @@ contract RoundingTest {
         else if (kind == 11) collect(a, draw(2) == 0 ? type(uint128).max : look(a).l.reserves * draw(100) / 100);
         else if (kind == 12) addCapital(a, step_(a) * (1 + draw(100)));
         else if (kind == 13) changeSettings(a);
+        else if (kind == 14) withdrawWithLoan(a, assets[draw(3)]);
         else liquidation(a, assets[draw(3)], [0, 0, 0, 1, 2, 3, 4][draw(7)]);
         totals();
     }
@@ -368,7 +370,9 @@ contract RoundingTest {
         uint256 most = owed(p.depositShares, was.l) / unit * unit;
         Kylix.Risk memory r = core.accountRisk(who, "");
         bool indebted = r.debtHigh != 0 && !p.collateralDisabled;
-        if (all && (indebted || most == 0 || most > was.l.cash)) return false;
+        if (all && (most == 0 || most > was.l.cash)) return false;
+        // With a loan, everything can go only if the other collateral is enough.
+        if (all && indebted && (!r.withinBorrowLimit || r.borrowLimit - r.debtHigh < usd(a, most + step_(a)) * config(a).collateralFactorPpb / 1e9 + 1e12)) return false;
         if (!all) {
             x = min(x, min(most, was.l.cash));
             if (indebted) x = min(x, r.withinBorrowLimit ? floor(room(a, who), 1e9, config(a).collateralFactorPpb) : 0);
@@ -386,7 +390,7 @@ contract RoundingTest {
         own[a][who].deposit -= burned;
         check(a, who);
         _paidOut(a, was, p.depositShares, burned, x, all ? unit : 1);
-        done(all ? Did.WithdrawAll : Did.Withdraw, a);
+        done(!all ? Did.Withdraw : indebted ? Did.WithdrawAllWithLoan : Did.WithdrawAll, a);
         return true;
     }
 
@@ -428,6 +432,25 @@ contract RoundingTest {
         done(Did.CloseDeposit, a);
     }
 
+    /// A visitor has two collaterals and a small loan, and takes all of one collateral out.
+    function withdrawWithLoan(address a, address b) private {
+        if (a == b) return;
+        address who = address(uint160(nextBorrower++));
+        visitor = who;
+        address d = address(uint160(USDC) ^ uint160(USDT) ^ uint160(a) ^ uint160(b));
+        supply(a, who, amount(a) * 10);
+        supply(b, who, 100 * one(b) + amount(b));
+        if (look(d).l.cash < one(d)) supply(d, people[1], 10 * one(d));
+        require(borrow(d, who, least(d) * (1 + draw(20))), "the small loan was refused");
+        wait_(1 + draw(3 days));
+        uint256 x = owed(own[a][who].deposit, look(a).l);
+        x -= x % step_(a);
+        if (x > look(a).l.cash) supply(a, people[2], x + least(a));
+        require(withdraw(a, who, 0, true), "a collateral that is not needed could not leave");
+        repay(d, who, 0, true);
+        for (uint256 i; i < 3; ++i) goodbye(assets[i], who);
+    }
+
     /// Closing pays nothing, so Kylix must refuse it for everything that is worth one transferable unit or more.
     function refuse(address a, address who, uint8 kind) private {
         uint256 worth = owed(kind == 0 ? own[a][who].deposit : own[a][who].claim, look(a).l);
@@ -466,6 +489,7 @@ contract RoundingTest {
         (Kylix.Identity memory x, Kylix.Config memory y, Kylix.Limits memory z,, bool active) = core.getPool(a);
         Kylix.Limits memory open = limits(a);
         require(active && keccak256(abi.encode(x, y, z)) == keccak256(abi.encode(identity(a), want, open)), "a setting changed");
+        require(core.protectedSeedStatus(a) == (a == DOT ? 0 : SEED) && core.unpricedDustRaw(a) == 0, "the amount to keep or the limit for worthless deposits changed");
     }
 
     function limits(address a) private pure returns (Kylix.Limits memory) {
@@ -518,8 +542,8 @@ contract RoundingTest {
     /// What Kylix reports about the last liquidation. Every number must be the calculated one.
     struct Receipt {
         bool exists; bool poolDebt; bool losses; // which numbers it holds
-        uint256 paid; uint256 burned; uint256 removed; uint256 poolRemoved; bool badDebt;
-        uint256[3] claims; uint256[3] lost; uint256[3] buffer; uint256[3] reserves; uint256[3] lenders; uint256[3] extra;
+        uint256 paid; uint256 burned; uint256 removed; uint256 poolRemoved; bool badDebt; uint256 first; uint256 firstRemoved;
+        uint256[3] claims; uint256[3] raw; uint256[3] lost; uint256[3] individual; uint256[3] total; uint256[3] buffer; uint256[3] reserves; uint256[3] lenders; uint256[3] extra;
     }
     Receipt receipt;
 
@@ -527,21 +551,25 @@ contract RoundingTest {
         vm.prank(LIQUIDATOR);
         Kylix.Liquidation memory r = core.liquidate{ value: value }(k.who, k.d, c, k.burned, k.budget, 0, "", block.timestamp);
         (receipt.exists, receipt.paid, receipt.burned, receipt.removed, receipt.badDebt) = (true, r.paid, r.burned, r.debtRemoved, r.badDebt);
-        receipt.claims[indexOf(c)] = r.claimShares;
+        (receipt.claims[indexOf(c)], receipt.raw[indexOf(c)]) = (r.claimShares, r.claimRaw);
     }
 
     function keep(Kylix.DustResult memory r) private {
         (receipt.exists, receipt.poolDebt, receipt.paid, receipt.burned, receipt.removed, receipt.badDebt) = (true, true, r.paid, r.burned, r.debtRemoved, r.badDebt);
         receipt.poolRemoved = r.poolDebtRemoved;
-        for (uint256 i; i < r.claims.length; ++i) receipt.claims[indexOf(r.claims[i].asset)] = r.claims[i].shares;
+        for (uint256 i; i < r.claims.length; ++i) {
+            uint256 j = indexOf(r.claims[i].asset);
+            (receipt.claims[j], receipt.raw[j]) = (r.claims[i].shares, r.claims[i].raw);
+        }
     }
 
     function keep(Kylix.TerminalResult memory r) private {
         keep(Kylix.DustResult(r.id, r.paid, r.firstBurned + r.secondBurned, r.firstRemoved + r.secondRemoved, r.poolDebtRemoved, 0, r.badDebt, r.claims));
-        receipt.losses = true;
+        (receipt.losses, receipt.first, receipt.firstRemoved) = (true, r.firstBurned, r.firstRemoved);
         for (uint256 i; i < r.losses.length; ++i) {
             uint256 j = indexOf(r.losses[i].asset);
             (receipt.lost[j], receipt.buffer[j], receipt.reserves[j]) = (r.losses[i].shares, r.losses[i].buffer, r.losses[i].reserves);
+            (receipt.individual[j], receipt.total[j]) = (r.losses[i].individual, r.losses[i].total);
             (receipt.lenders[j], receipt.extra[j]) = (r.losses[i].lenders, r.losses[i].extra);
         }
     }
@@ -553,13 +581,19 @@ contract RoundingTest {
         if (a != k.d) return;
         require(receipt.burned == burned && receipt.paid == up(debt(burned, p.l), step_(a)), "the receipt has the wrong payment");
         require(receipt.removed == debt(mine, p.l) - debt(mine - burned, p.l), "the receipt has the wrong debt");
+        if (receipt.losses) require(receipt.first == mine / 10 && receipt.firstRemoved == debt(mine, p.l) - debt(mine - receipt.first, p.l), "the receipt has the wrong first part");
         if (receipt.poolDebt) require(receipt.poolRemoved == p.debt - debt(p.l.debtShares - burned, p.l), "the receipt has the wrong pool debt");
     }
 
     function reportedLoss(address a, uint256 lost, Kylix.Ledger memory from, Kylix.Ledger memory to, uint256 lenders) private view {
-        if (!receipt.losses) return;
         uint256 i = indexOf(a);
-        uint256 extra = to.buffer + receipt.buffer[i] - from.buffer;
+        // What the new collateral is worth in units of the asset, after the loss.
+        if (receipt.exists) require(receipt.raw[i] == owed(receipt.claims[i], to), "the receipt has the wrong amount of collateral");
+        if (!receipt.losses) return;
+        uint256 total = debt(from.debtShares, from) - debt(from.debtShares - lost, from);
+        uint256 used = min(from.buffer, total);
+        uint256 extra = to.buffer + used - from.buffer;
+        require(receipt.individual[i] == debt(lost, from) && receipt.total[i] == total && receipt.buffer[i] == used, "the receipt has the wrong loan");
         require(receipt.lost[i] == lost && receipt.reserves[i] == from.reserves - to.reserves, "the receipt has the wrong loss");
         require(receipt.extra[i] == extra && receipt.lenders[i] == lenders, "the receipt has the wrong loss for lenders");
     }
@@ -980,13 +1014,13 @@ contract RoundingTest {
         random = 9;
         for (uint256 i; i < 5000; ++i) this.step();
         everybodyLeaves();
-        string[29] memory names = [
+        string[30] memory names = [
             "deposit", "borrow", "repay part", "repay all", "withdraw part", "withdraw all", "close a leftover deposit", "interest",
             "collect reserves", "add capital", "liquidate", "liquidate the last collateral", "liquidate and write off", "write off a loan",
             "take out liquidated collateral", "close a leftover claim", "loss for lenders",
             "liquidate with two collaterals", "liquidate with two loans", "take collateral in the asset of the loan", "loss while an old claim waits",
             "take out a whole claim at once", "ordinary repayment that covers everything", "liquidate a whole small loan",
-            "liquidate exactly the last collateral", "refuse to close a deposit of one unit", "refuse to close liquidated collateral of one unit", "save interest and change the reserve share", "save interest and change the rate curve"
+            "liquidate exactly the last collateral", "refuse to close a deposit of one unit", "refuse to close liquidated collateral of one unit", "withdraw all of one collateral with a loan", "save interest and change the reserve share", "save interest and change the rate curve"
         ];
         for (uint256 i; i < names.length; ++i) {
             uint256[3] memory times;
