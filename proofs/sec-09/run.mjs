@@ -93,8 +93,15 @@ const tools = async () => {
 console.log('1. Get the test tools')
 const [forge, solc] = await tools()
 console.log(`   ${spawnSync(forge, ['--version'], { encoding: 'utf8' }).stdout.split('\n')[0]}, Solidity 0.8.38`)
+// Settings of Foundry on this computer must not change which tests run, or how often.
+const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(FOUNDRY|DAPP|FORGE)_/i.test(name)))
+Object.assign(env, { FOUNDRY_DISABLE_NIGHTLY_WARNING: '1', FOUNDRY_PROFILE: 'default' })
+const SETTINGS = { src: 'test', test: 'test', libs: [], remappings: [], evm_version: 'paris', via_ir: true, optimizer_runs: 1, ffi: false, match_test: null, no_match_test: null, match_contract: null, no_match_contract: null, match_path: null, no_match_path: null }
 const test = folder => {
-  const run = spawnSync(forge, ['test', '--root', folder, '--use', solc, '-vv'], { cwd: folder, encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, FOUNDRY_DISABLE_NIGHTLY_WARNING: '1', FOUNDRY_PROFILE: 'default' } })
+  const settings = JSON.parse(spawnSync(forge, ['config', '--json', '--root', folder], { cwd: folder, encoding: 'utf8', env }).stdout || '{}')
+  for (const [name, value] of Object.entries(SETTINGS)) if (JSON.stringify(settings[name] ?? null) !== JSON.stringify(value)) stop(`a Foundry setting on this computer changes the test: ${name}`)
+  if (settings.fuzz?.runs !== 256 || BigInt(settings.fuzz?.seed ?? 0) !== 0x5ec09n) stop('a Foundry setting on this computer changes the number of tests')
+  const run = spawnSync(forge, ['test', '--root', folder, '--use', solc, '-vv'], { cwd: folder, encoding: 'utf8', maxBuffer: 1 << 28, env })
   return { ok: run.status === 0, output: `${run.stdout}\n${run.stderr}` }
 }
 
@@ -137,9 +144,10 @@ const inNewFolder = (code, work) => {
 }
 console.log(`   ${CODE.length} contracts at block ${Number(block)}, ${hash}\n   Their code is the code in report HUB-R0001`)
 
-console.log('3. Run the tests on that code. This takes up to three minutes')
+console.log('3. Run the tests on that code. This takes about four minutes')
 const live = inNewFolder(files, test)
 if (!live.ok) { console.log(live.output); stop('a test failed on the live code') }
+if (!live.output.includes('Ran 6 tests for test/Rounding.t.sol:RoundingTest')) stop('another set of tests ran')
 for (const name of TESTS) if (!live.output.includes(`[PASS] ${name}`)) stop(`this test did not run: ${name}`)
 console.log(live.output.split('\n').filter(line => /^\[PASS\]|USDC \d/.test(line)).map(line => `   ${line.trim()}`).join('\n'))
 

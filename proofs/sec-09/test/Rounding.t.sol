@@ -20,7 +20,8 @@ contract RoundingTest {
 
     enum Did {
         Supply, Borrow, Repay, RepayAll, Withdraw, WithdrawAll, CloseDeposit, Interest, CollectReserves, AddCapital,
-        Liquidate, LiquidateDust, LiquidateTerminal, AbsorbDebt, RedeemClaim, CloseClaim, SupplierLoss, SecondCollateral, SecondLoan, SameAssetClaim, OldClaimInLoss, RedeemWholeClaim, RepayCoversAll, LiquidateWholeLoan
+        Liquidate, LiquidateDust, LiquidateTerminal, AbsorbDebt, RedeemClaim, CloseClaim, SupplierLoss, SecondCollateral, SecondLoan, SameAssetClaim, OldClaimInLoss, RedeemWholeClaim, RepayCoversAll, LiquidateWholeLoan,
+        LiquidateAllCollateral, RefuseDeposit, RefuseClaim, ChangeSettings
     }
 
     event log_named_string(string key, string value);
@@ -40,6 +41,7 @@ contract RoundingTest {
     address visitor; // the temporary account in use
     mapping(address => uint256) saved; // when each pool last saved its interest
     mapping(address => bool) waiting; // interest was calculated, but not saved yet
+    mapping(address => bytes32) book; // the last state of each pool that this test has checked
 
     // Totals of one pool after interest up to now, and what the pool really holds.
     struct Pool { Kylix.Ledger l; uint256 debt; uint256 owed; uint256 held; }
@@ -79,6 +81,9 @@ contract RoundingTest {
             }
             core.activatePool(a);
             saved[a] = block.timestamp;
+            Kylix.Ledger memory l = stored(a).l;
+            require(l.borrowIndex == 1e18 && l.supplyIndex == 1e18 && l.cash + l.reserves + l.buffer + l.debtShares + l.supplyShares == 0, "a new pool is not empty");
+            book[a] = keccak256(abi.encode(l));
         }
     }
 
@@ -143,6 +148,7 @@ contract RoundingTest {
         Kylix.Projection memory k = core.projectPool(a);
         p = fill(a, k.projected);
         Pool memory was = stored(a);
+        require(keccak256(abi.encode(was.l)) == book[a], "a pool changed without a reason");
         require(was.l.accruedAt == saved[a], "Kylix has the wrong time for the last interest");
         if (saved[a] == block.timestamp || was.debt == 0) {
             require(p.l.borrowIndex == was.l.borrowIndex && p.l.supplyIndex == was.l.supplyIndex && p.l.reserves == was.l.reserves && p.l.buffer == was.l.buffer, "interest without time or loans");
@@ -183,6 +189,7 @@ contract RoundingTest {
         p = stored(a);
         require(p.l.accruedAt == block.timestamp, "the interest was not saved");
         saved[a] = block.timestamp;
+        book[a] = keccak256(abi.encode(p.l)); // the caller compares it with the calculated state
         if (waiting[a]) done(Did.Interest, a);
         waiting[a] = false;
     }
@@ -223,7 +230,7 @@ contract RoundingTest {
         require(msg.sender == address(this), "only the test");
         address a = assets[draw(3)];
         address who = people[draw(4)];
-        uint256 kind = draw(17);
+        uint256 kind = draw(19);
         if (kind < 3) supply(a, who, amount(a));
         else if (kind < 5) borrow(a, who, amount(a));
         else if (kind == 5) repay(a, who, 1 + draw(99), false);
@@ -234,7 +241,8 @@ contract RoundingTest {
         else if (kind == 10) wait_(1 + draw(30 days));
         else if (kind == 11) collect(a, draw(2) == 0 ? type(uint128).max : look(a).l.reserves * draw(100) / 100);
         else if (kind == 12) addCapital(a, step_(a) * (1 + draw(100)));
-        else liquidation(a, assets[draw(3)], draw(6) % 4); // the first two paths twice as often
+        else if (kind == 13) changeSettings(a);
+        else liquidation(a, assets[draw(3)], [0, 0, 0, 1, 2, 3, 4][draw(7)]);
         totals();
     }
 
@@ -250,7 +258,7 @@ contract RoundingTest {
         require(lost <= limit, "a remainder is larger than one transferable unit");
         require(now_.l.buffer == was.l.buffer + lost, "a remainder is not in the buffer");
         require(now_.l.reserves == was.l.reserves, "rounding changed the reserves");
-        require(now_.l.borrowIndex == was.l.borrowIndex && now_.l.supplyIndex == was.l.supplyIndex, "rounding changed another person's balance");
+        require(now_.l.borrowIndex == was.l.borrowIndex && now_.l.supplyIndex == was.l.supplyIndex && now_.l.exhausted == was.l.exhausted, "rounding changed another person's balance");
         require(now_.l.cash % step_(a) == 0, "an amount is not transferable");
     }
 
@@ -396,6 +404,14 @@ contract RoundingTest {
         uint256 x = owed(own[a][who].deposit, was.l);
         x -= x % step_(a);
         if (x > was.l.cash) supply(a, people[2], x);
+        refuse(a, who, 0);
+        if (draw(3) == 0) {
+            // Leave one transferable unit. It is money, so Kylix must not close it, and the visitor must get it.
+            require(withdraw(a, who, x - step_(a), false), "a visitor could not withdraw");
+            if (owed(own[a][who].deposit, look(a).l) >= step_(a)) refuse(a, who, 0);
+            takeOut(a, who);
+            return;
+        }
         require(withdraw(a, who, x, false), "a visitor could not withdraw");
         was = look(a);
         uint256 mine = own[a][who].deposit;
@@ -407,6 +423,35 @@ contract RoundingTest {
         check(a, who);
         _paidOut(a, was, mine, mine, 0, step_(a));
         done(Did.CloseDeposit, a);
+    }
+
+    /// Closing pays nothing, so Kylix must refuse it for everything that is worth one transferable unit or more.
+    function refuse(address a, address who, uint8 kind) private {
+        uint256 worth = owed(kind == 0 ? own[a][who].deposit : own[a][who].claim, look(a).l);
+        require(worth >= step_(a), "the test refuses the wrong amount");
+        vm.prank(who);
+        (bool ok, bytes memory why) = address(core).call(abi.encodeCall(Kylix.closeDustPosition, (a, kind)));
+        require(!ok && bytes4(why) == bytes4(keccak256("PositionNotDust(uint256)")), "Kylix closes a balance that can be paid out");
+        look(a); // nothing may have changed
+        check(a, who);
+        if (worth < 2 * step_(a)) done(kind == 0 ? Did.RefuseDeposit : Did.RefuseClaim, a);
+    }
+
+    /// Kylix saves the interest up to now with the old settings before it changes them. Here, the settings change and change back.
+    function changeSettings(address a) private {
+        Pool memory was = look(a);
+        Kylix.Curve memory curve = config(a).rateModel;
+        if (draw(2) == 0) {
+            core.setReserveFactor(a, 200_000_000);
+            same(was.l, saves(a).l);
+            core.setReserveFactor(a, config(a).reserveFactorPpb);
+        } else {
+            core.setRateModel(a, Kylix.Curve(curve.y0, curve.ym, curve.y1 / 2, curve.xm));
+            same(was.l, saves(a).l);
+            core.setRateModel(a, curve);
+        }
+        same(was.l, saves(a).l);
+        done(Did.ChangeSettings, a);
     }
 
     function wait_(uint256 time) private { vm.warp(vm.getBlockTimestamp() + time); }
@@ -463,6 +508,7 @@ contract RoundingTest {
         if (d == c) return;
         (k.d, k.c, k.who) = (d, c, address(uint160(nextBorrower++)));
         visitor = k.who;
+        if (path == 4) { exhaust(k); return; }
         // Paths 1 and 2 need collateral worth less than 1 USD after the fall.
         // On path 0, a loan below 1 USD may be liquidated as a whole.
         uint256 x = (path == 0 && draw(2) == 0) || path == 3 ? amount(c) * 100 : one(c) + draw(one(c) / (path == 0 ? 4 : 1));
@@ -487,10 +533,52 @@ contract RoundingTest {
             if (k.collaterals) done(Did.SecondCollateral, d);
             if (k.loans) done(Did.SecondLoan, d);
         }
+        finish(k);
+    }
+
+    /// Compares every pool with the calculated state. Then the borrower repays what is left and leaves.
+    function finish(Case memory k) private {
         for (uint256 i; i < 3; ++i) settled(k, assets[i]);
-        for (uint256 i; i < 3; ++i) if (draw(4) == 0) redeem(assets[i]); // other claims stay for later
+        for (uint256 i; i < 3; ++i) if (draw(6) == 0) redeem(assets[i]); // other claims stay for later
         for (uint256 i; i < 3; ++i) repay(assets[i], k.who, 100 + draw(20), draw(2) == 0);
         for (uint256 i; i < 3; ++i) goodbye(assets[i], k.who);
+    }
+
+    /// An ordinary liquidation that takes exactly the last collateral. The rest of the loan becomes a loss in the same call.
+    function exhaust(Case memory k) private {
+        uint256 removed = 200_000 + draw(300_000); // 0.2 to 0.5 USD
+        uint256 unit = one(k.c);
+        uint256 low; // the price after the fall
+        uint256 raw; // the collateral for the payment, before the 8%
+        if (k.c == DOT) (low, raw) = (2e17, removed * 5e12);
+        else {
+            if (k.d == DOT) removed *= 2e12;
+            raw = unit * 108 / 100 + draw(unit / 4);
+            low = floor(usd(k.d, removed), unit, raw);
+        }
+        uint256 x = raw * 108 / 100;
+        supply(k.c, k.who, x);
+        if (look(k.d).l.cash < 4 * one(k.d)) supply(k.d, people[1], 10 * one(k.d) + amount(k.d));
+        require(borrow(k.d, k.who, look(k.d).l.cash), "the last-collateral loan was refused");
+        for (uint256 i; i < 3; ++i) k.was[i] = look(assets[i]);
+        Kylix.Ledger memory l = k.was[indexOf(k.d)].l;
+        uint256 mine = own[k.d][k.who].debt;
+        require(debt(mine, l) > removed, "the test loan is too small");
+        k.burned = mine - floor(debt(mine, l) - removed, Q, l.borrowIndex);
+        require(debt(mine, l) - debt(mine - k.burned, l) == removed, "the test pays another amount");
+        price(k.c, low);
+        require(floor(floor(usd(k.d, removed), unit, low), 108, 100) == x, "the test does not take exactly the last collateral");
+        k.claims[indexOf(k.c)] = own[k.c][k.who].deposit;
+        k.closed = true;
+        k.budget = up(2 * k.was[indexOf(k.d)].debt + 1, step_(k.d));
+        uint256 has = wallet(k.d, LIQUIDATOR);
+        uint256 value = pay(k.d, LIQUIDATOR, k.budget);
+        vm.prank(LIQUIDATOR);
+        core.liquidate{ value: value }(k.who, k.d, k.c, k.burned, k.budget, 0, "", block.timestamp);
+        k.paid = has + k.budget - wallet(k.d, LIQUIDATOR);
+        price(k.c, normal(k.c));
+        done(Did.LiquidateAllCollateral, k.d);
+        finish(k);
     }
 
     /// Half of the borrowers also have a second collateral, and half a second loan. Both are small.
@@ -553,9 +641,8 @@ contract RoundingTest {
         uint256 got = owed(k.claims[indexOf(c)], k.was[indexOf(c)].l);
         uint256 exact = floor(removed * push.price(k.d), 108 * one(c), 100 * one(k.d) * push.price(c));
         near(exact, got, c == DOT ? step_(DOT) : 3);
-        done(Did.Liquidate, k.d);
+        done(whole ? Did.LiquidateWholeLoan : Did.Liquidate, k.d);
         if (c == k.d) done(Did.SameAssetClaim, k.d);
-        if (whole) done(Did.LiquidateWholeLoan, k.d);
     }
 
     /// The liquidator takes all remaining collateral. The repaid value plus 8% must cover it.
@@ -675,8 +762,9 @@ contract RoundingTest {
         uint256 mine = own[a][LIQUIDATOR].claim;
         if (mine == 0) return;
         Pool memory was = look(a);
-        // Half of the time, take everything out at once. Otherwise leave about half a transferable unit, and close it.
-        uint256 rest = draw(2) == 0 ? 0 : floor(step_(a), Q, was.l.supplyIndex) / 2;
+        // Take everything out at once, or leave exactly one transferable unit, or leave about half a unit and close it.
+        uint256 kind = draw(3);
+        uint256 rest = kind == 0 ? 0 : kind == 1 ? ceil(step_(a), Q, was.l.supplyIndex) : floor(step_(a), Q, was.l.supplyIndex) / 2;
         if (owed(mine, was.l) >= step_(a) && (mine <= rest || owed(mine - rest, was.l) < step_(a))) rest = 0;
         uint256 x = mine <= rest ? 0 : owed(mine - rest, was.l);
         x -= x % step_(a);
@@ -693,6 +781,7 @@ contract RoundingTest {
             was = look(a);
             done(rest == 0 ? Did.RedeemWholeClaim : Did.RedeemClaim, a);
             if (rest == 0) return;
+            if (kind == 1) { lastUnit(a, mine); return; }
         }
         require(owed(mine, was.l) < step_(a), "the claim is not a leftover");
         vm.prank(LIQUIDATOR);
@@ -701,6 +790,21 @@ contract RoundingTest {
         check(a, LIQUIDATOR);
         _paidOut(a, was, mine, mine, 0, step_(a));
         done(Did.CloseClaim, a);
+    }
+
+    /// A claim worth exactly one transferable unit cannot be closed, but it can be taken out.
+    function lastUnit(address a, uint256 mine) private {
+        if (stored(a).l.cash < step_(a)) supply(a, people[2], least(a));
+        Pool memory was = look(a);
+        require(owed(mine, was.l) == step_(a) && owed(mine - 1, was.l) < step_(a), "the claim is not exactly one unit");
+        refuse(a, LIQUIDATOR, 1);
+        uint256 had = wallet(a, LIQUIDATOR);
+        vm.prank(LIQUIDATOR);
+        (uint256 paid,) = core.withdrawLiquidationClaim(a, mine, 1, LIQUIDATOR, block.timestamp);
+        require(paid == step_(a) && wallet(a, LIQUIDATOR) == had + paid, "the last unit was not paid");
+        own[a][LIQUIDATOR].claim = 0;
+        check(a, LIQUIDATOR);
+        _paidOut(a, was, mine, mine, paid, step_(a));
     }
 
     // ---------------------------------------------------------------- everybody together
@@ -791,14 +895,15 @@ contract RoundingTest {
     /// A fixed long history. Every operation must have happened, or the test proves nothing.
     function test_everyOperationHappens() public {
         random = 9;
-        for (uint256 i; i < 4000; ++i) this.step();
+        for (uint256 i; i < 5000; ++i) this.step();
         everybodyLeaves();
-        string[24] memory names = [
+        string[28] memory names = [
             "deposit", "borrow", "repay part", "repay all", "withdraw part", "withdraw all", "close a leftover deposit", "interest",
             "collect reserves", "add capital", "liquidate", "liquidate the last collateral", "liquidate and write off", "write off a loan",
             "take out liquidated collateral", "close a leftover claim", "loss for lenders",
             "liquidate with two collaterals", "liquidate with two loans", "take collateral in the asset of the loan", "loss while an old claim waits",
-            "take out a whole claim at once", "ordinary repayment that covers everything", "liquidate a whole small loan"
+            "take out a whole claim at once", "ordinary repayment that covers everything", "liquidate a whole small loan",
+            "liquidate exactly the last collateral", "refuse to close a deposit of one unit", "refuse to close liquidated collateral of one unit", "change a setting"
         ];
         for (uint256 i; i < names.length; ++i) {
             uint256[3] memory times;
