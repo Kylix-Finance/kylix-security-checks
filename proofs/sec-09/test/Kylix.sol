@@ -31,6 +31,13 @@ interface Kylix {
         uint256 debtLow; uint256 debtHigh; uint256 headroom; bool withinBorrowLimit; bool liquidatable;
     }
     struct Liquidation { uint64 id; uint256 paid; uint256 burned; uint256 debtRemoved; uint256 claimShares; uint256 claimRaw; bool badDebt; }
+    struct Claim { address asset; uint256 shares; uint256 raw; }
+    struct Lost { address asset; uint256 shares; uint256 individual; uint256 total; uint256 buffer; uint256 reserves; uint256 lenders; uint256 extra; }
+    struct DustResult { uint64 id; uint256 paid; uint256 burned; uint256 debtRemoved; uint256 poolDebtRemoved; uint256 value; bool badDebt; Claim[] claims; }
+    struct TerminalResult {
+        uint64 id; uint256 firstBurned; uint256 secondBurned; uint256 firstRemoved; uint256 secondRemoved; uint256 paid; uint256 poolDebtRemoved;
+        uint256 value; bool badDebt; Claim[] claims; Lost[] losses;
+    }
     struct Terminal {
         address borrower; address debtAsset; address collateralAsset; uint256 ordinaryBurn; uint256 terminalBurn;
         uint256 maxPayment; uint256 minimumRaw; uint256 minimumUsd; uint256 deadline;
