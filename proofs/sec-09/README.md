@@ -36,12 +36,12 @@ The test calculates every expected amount and share itself, and keeps its own re
 | Interest | The number that all loans grow with follows from the yearly rate that Kylix chose and the time that passed. Each time interest is added, it may differ from the calculation by 2 parts in 10^18 plus two of its smallest steps. The test does not limit how these tiny differences add up over many times. The interest charged goes completely to lenders, reserves and the rounding buffer. Reserves get 10%, rounded down |
 | Reserves and added capital | The amount that moves is exact |
 | Liquidation of a part | The liquidator pays the value of the debt shares they remove, rounded up to a transferable amount. The collateral is calculated from the fall in the borrower's rounded debt, which can be one unit less than the payment. They receive exactly the calculated collateral, never more than 108% of the value of that fall. Compared with that value in whole smallest units, rounding takes at most 0.000003 USDC or USDt, or 0.0000000001 DOT |
-| Liquidation of exactly the last collateral | The same payment and collateral rules. In the same call, the rest of the loan becomes a loss |
+| Liquidation of exactly the last collateral | The same payment and collateral rules. In the same call, the rest of the loan becomes a loss. For every liquidation, the payment, the debt and the collateral that Kylix reports are the calculated ones |
 | Liquidation of all remaining collateral, worth less than 1 USD | Two payments are tried. One that covers the collateral with the 8% on top is accepted, and one that is about 1% lower is refused. The exact limit between them is not tested |
 | Closing a leftover | Works only below one transferable unit, because it pays nothing. Kylix refuses it for a deposit or liquidated collateral worth one unit or more |
-| A changed setting | Interest up to that moment is saved with the old reserve share or rate, and nothing else changes |
+| A changed setting | Interest up to that moment is saved with the old reserve share or rate, and no other setting, cap or total changes |
 | Loss | The whole remaining loan is closed. The rounding buffer pays first, then reserves, then lenders. What rounding takes on top stays in the buffer. Other people's loans do not change |
-| After every step | Cash plus loans equals deposits plus reserves plus buffer. Kylix really holds that cash. Every person in the test owns the calculated shares. No pool has changed without a reason that the test calculated |
+| After every step | Cash plus loans equals deposits plus reserves plus buffer. Kylix really holds that cash. The people who stay, the liquidator and the newest temporary borrower or visitor own the calculated shares. The others are checked when they leave and again at the end. The settings are the same as at the start. No pool has changed without a reason that the test calculated |
 | After everybody leaves | The money left is exactly the reserves plus the buffer, and the 0.01 USDC or USDt that Kylix keeps in the account for Hub |
 
 Some borrowers have two loans or two collaterals, and some collateral is in the same asset as the loan. Some losses happen while an earlier liquidator still has collateral in the pool.
@@ -50,7 +50,7 @@ The last two rows are checked after each step or history. The number 20 is not a
 
 The rounding buffer is an account inside each pool. It keeps the remainders and is the first to pay for a loss. One person's balance and the pool's total are rounded separately. So a person can lose one smallest unit that the total, and therefore the buffer, does not show.
 
-"Smallest unit" is the smallest amount the contracts can count. For DOT, Hub can only transfer 100,000,000 of them at a time. That is the transferable unit.
+"Smallest unit" is the smallest amount the contracts can count. For DOT, Hub can only transfer 100,000,000 of them at a time. That is the transferable unit. So a new DOT loan can add one smallest unit to the debt in Kylix's books, and paying it back at once then costs one transferable unit more than you borrowed: 0.0000000001 DOT.
 
 Interest and losses are shared through one number for the whole pool. Rounding that number can move more than one unit from lenders to the buffer: one unit, plus one for each 10^36 pool shares. That is one more for each 10^18 units deposited when a pool starts, and more after large losses.
 

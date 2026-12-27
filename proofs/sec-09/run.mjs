@@ -39,7 +39,7 @@ const BUGS = [
   { bug: 'A repayment removes slightly too much debt', caught: '0x3da3bbae', patch: [['math', 6770, '17d3', '1848']] }, // Kylix itself refuses this one: MaxPayment
   { bug: 'Reserves take slightly too much interest', caught: 'reserves receive 10%, rounded down', patch: [['math', 9504, '17d3', '1848']] },
   { bug: 'A withdrawal remainder is recorded in the wrong place', caught: 'a remainder is not in the buffer', patch: [['math', 4466, '40', '20']] },
-  { bug: 'A liquidator receives slightly too much collateral', caught: "somebody's shares are wrong", patch: [['settlement-math', 11136, 'be', '8b']] },
+  { bug: 'A liquidator receives slightly too much collateral', caught: 'the receipt has the wrong collateral', patch: [['settlement-math', 11136, 'be', '8b']] },
   { bug: 'The remainder of a loss is recorded in the wrong place', caught: 'reserves used', patch: [['math', 2493, '40', '20'], ['settlement-math', 11798, '40', '20']] },
 ]
 

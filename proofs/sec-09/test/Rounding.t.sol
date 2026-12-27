@@ -40,6 +40,7 @@ contract RoundingTest {
     struct Own { uint256 deposit; uint256 debt; uint256 claim; }
     mapping(address => mapping(address => Own)) own;
     address visitor; // the temporary account in use
+    mapping(address => uint256) rate; // the yearly rate that Kylix last chose
     mapping(address => uint256) saved; // when each pool last saved its interest
     mapping(address => bool) waiting; // interest was calculated, but not saved yet
     mapping(address => bytes32) book; // the last state of each pool that this test has checked
@@ -75,7 +76,7 @@ contract RoundingTest {
             price(a, normal(a));
             Router(ROUTER).setAssetConfig(a, address(push), address(pull), 12, 5, a == DOT ? 20_000 : 5000);
             core.registerPool(a, identity(a), config(a));
-            core.setPoolLimits(a, Kylix.Limits(type(uint128).max, type(uint128).max - 1e18, least(a), least(a), least(a)));
+            core.setPoolLimits(a, limits(a));
             if (a != DOT) {
                 Token(a).mint(address(core), SEED);
                 core.configureProtectedSeed(a, SEED, "evidence");
@@ -167,9 +168,10 @@ contract RoundingTest {
     }
 
     /// Interest is split into reserves, suppliers and buffer. Nothing is created or lost.
-    function interest(address a, Pool memory was, Pool memory now_, uint256 rate) private {
-        require(rate >= 30e15 && rate <= 800e15, "the yearly rate is outside 3% to 80%");
-        uint256 index = floor(was.l.borrowIndex, exp(rate * (block.timestamp - saved[a]) * 1e18 / 31_557_600), Q);
+    function interest(address a, Pool memory was, Pool memory now_, uint256 yearly) private {
+        rate[a] = yearly;
+        require(yearly >= 30e15 && yearly <= 800e15, "the yearly rate is outside 3% to 80%");
+        uint256 index = floor(was.l.borrowIndex, exp(yearly * (block.timestamp - saved[a]) * 1e18 / 31_557_600), Q);
         // The approved limit for the calculation itself: 2 parts in 10^18.
         uint256 off = index > now_.l.borrowIndex ? index - now_.l.borrowIndex : now_.l.borrowIndex - index;
         require(off <= 2 + index / 5e17, "borrowers pay the wrong interest");
@@ -259,7 +261,7 @@ contract RoundingTest {
         require(lost <= limit, "a remainder is larger than one transferable unit");
         require(now_.l.buffer == was.l.buffer + lost, "a remainder is not in the buffer");
         require(now_.l.reserves == was.l.reserves, "rounding changed the reserves");
-        require(now_.l.borrowIndex == was.l.borrowIndex && now_.l.supplyIndex == was.l.supplyIndex && now_.l.exhausted == was.l.exhausted, "rounding changed another person's balance");
+        require(now_.l.borrowIndex == was.l.borrowIndex && now_.l.supplyIndex == was.l.supplyIndex && now_.l.exhausted == was.l.exhausted && now_.l.terminal == was.l.terminal, "rounding changed another person's balance");
         require(now_.l.cash % step_(a) == 0, "an amount is not transferable");
     }
 
@@ -442,21 +444,32 @@ contract RoundingTest {
     function changeSettings(address a) private {
         wait_(1 hours + draw(1 days));
         Pool memory was = look(a);
-        bool earned = waiting[a];
-        Kylix.Config memory normal_ = config(a);
+        uint256 earned = was.debt - stored(a).debt;
         Kylix.Config memory other = config(a);
         bool share = draw(2) == 0;
+        // Another reserve share, or 80% a year at every moment. Kylix must not use it for the time that has passed.
         if (share) other.reserveFactorPpb = 200_000_000;
-        else other.rateModel.y1 /= 2;
+        else other.rateModel = Kylix.Curve(800e15, 800e15, 800e15, 800e15);
+        bool different = share ? earned >= 10 : earned != 0 && rate[a] < 700e15;
         for (uint256 i; i < 2; ++i) {
-            Kylix.Config memory next = i == 0 ? other : normal_;
+            Kylix.Config memory next = i == 0 ? other : config(a);
             if (share) core.setReserveFactor(a, next.reserveFactorPpb);
             else core.setRateModel(a, next.rateModel);
             same(was.l, saves(a).l);
-            (, Kylix.Config memory now_,,,) = core.getPool(a);
-            require(keccak256(abi.encode(now_)) == keccak256(abi.encode(next)), "the setting did not change as asked");
+            unchanged(a, next);
         }
-        if (earned) done(share ? Did.ChangeReserveShare : Did.ChangeRate, a);
+        if (different) done(share ? Did.ChangeReserveShare : Did.ChangeRate, a);
+    }
+
+    /// Everything that is not money: the settings, the minimums, the caps, and whether the pool is active.
+    function unchanged(address a, Kylix.Config memory want) private view {
+        (Kylix.Identity memory x, Kylix.Config memory y, Kylix.Limits memory z,, bool active) = core.getPool(a);
+        Kylix.Limits memory open = limits(a);
+        require(active && keccak256(abi.encode(x, y, z)) == keccak256(abi.encode(identity(a), want, open)), "a setting changed");
+    }
+
+    function limits(address a) private pure returns (Kylix.Limits memory) {
+        return Kylix.Limits(type(uint128).max, type(uint128).max - 1e18, least(a), least(a), least(a));
     }
 
     function wait_(uint256 time) private { vm.warp(vm.getBlockTimestamp() + time); }
@@ -502,6 +515,55 @@ contract RoundingTest {
         Pool[3] was;
     }
 
+    /// What Kylix reports about the last liquidation. Every number must be the calculated one.
+    struct Receipt {
+        bool exists; bool poolDebt; bool losses; // which numbers it holds
+        uint256 paid; uint256 burned; uint256 removed; uint256 poolRemoved; bool badDebt;
+        uint256[3] claims; uint256[3] lost; uint256[3] buffer; uint256[3] reserves; uint256[3] lenders; uint256[3] extra;
+    }
+    Receipt receipt;
+
+    function liquidate(Case memory k, uint256 value, address c) private {
+        vm.prank(LIQUIDATOR);
+        Kylix.Liquidation memory r = core.liquidate{ value: value }(k.who, k.d, c, k.burned, k.budget, 0, "", block.timestamp);
+        (receipt.exists, receipt.paid, receipt.burned, receipt.removed, receipt.badDebt) = (true, r.paid, r.burned, r.debtRemoved, r.badDebt);
+        receipt.claims[indexOf(c)] = r.claimShares;
+    }
+
+    function keep(Kylix.DustResult memory r) private {
+        (receipt.exists, receipt.poolDebt, receipt.paid, receipt.burned, receipt.removed, receipt.badDebt) = (true, true, r.paid, r.burned, r.debtRemoved, r.badDebt);
+        receipt.poolRemoved = r.poolDebtRemoved;
+        for (uint256 i; i < r.claims.length; ++i) receipt.claims[indexOf(r.claims[i].asset)] = r.claims[i].shares;
+    }
+
+    function keep(Kylix.TerminalResult memory r) private {
+        keep(Kylix.DustResult(r.id, r.paid, r.firstBurned + r.secondBurned, r.firstRemoved + r.secondRemoved, r.poolDebtRemoved, 0, r.badDebt, r.claims));
+        receipt.losses = true;
+        for (uint256 i; i < r.losses.length; ++i) {
+            uint256 j = indexOf(r.losses[i].asset);
+            (receipt.lost[j], receipt.buffer[j], receipt.reserves[j]) = (r.losses[i].shares, r.losses[i].buffer, r.losses[i].reserves);
+            (receipt.lenders[j], receipt.extra[j]) = (r.losses[i].lenders, r.losses[i].extra);
+        }
+    }
+
+    /// Compares the receipt with the calculation, before any loss is counted.
+    function reported(Case memory k, address a, Pool memory p, uint256 mine, uint256 burned) private view {
+        if (!receipt.exists) return;
+        require(receipt.claims[indexOf(a)] == k.claims[indexOf(a)], "the receipt has the wrong collateral");
+        if (a != k.d) return;
+        require(receipt.burned == burned && receipt.paid == up(debt(burned, p.l), step_(a)), "the receipt has the wrong payment");
+        require(receipt.removed == debt(mine, p.l) - debt(mine - burned, p.l), "the receipt has the wrong debt");
+        if (receipt.poolDebt) require(receipt.poolRemoved == p.debt - debt(p.l.debtShares - burned, p.l), "the receipt has the wrong pool debt");
+    }
+
+    function reportedLoss(address a, uint256 lost, Kylix.Ledger memory from, Kylix.Ledger memory to, uint256 lenders) private view {
+        if (!receipt.losses) return;
+        uint256 i = indexOf(a);
+        uint256 extra = to.buffer + receipt.buffer[i] - from.buffer;
+        require(receipt.lost[i] == lost && receipt.reserves[i] == from.reserves - to.reserves, "the receipt has the wrong loss");
+        require(receipt.extra[i] == extra && receipt.lenders[i] == lenders, "the receipt has the wrong loss for lenders");
+    }
+
     function indexOf(address a) private pure returns (uint256) { return a == USDC ? 0 : a == USDT ? 1 : 2; }
 
     /// The value in USD, with 18 decimals. Both price sources agree in this test.
@@ -543,7 +605,11 @@ contract RoundingTest {
 
     /// Compares every pool with the calculated state. Then the borrower repays what is left and leaves.
     function finish(Case memory k) private {
+        bool rest;
+        for (uint256 i; i < 3; ++i) if (own[assets[i]][k.who].debt > (assets[i] == k.d ? k.burned : 0)) rest = true;
+        require(!receipt.exists || receipt.badDebt == (k.closed && rest), "the receipt is wrong about a loss");
         for (uint256 i; i < 3; ++i) settled(k, assets[i]);
+        delete receipt;
         for (uint256 i; i < 3; ++i) if (draw(6) == 0) redeem(assets[i]); // other claims stay for later
         for (uint256 i; i < 3; ++i) repay(assets[i], k.who, 100 + draw(20), draw(2) == 0);
         for (uint256 i; i < 3; ++i) goodbye(assets[i], k.who);
@@ -578,8 +644,7 @@ contract RoundingTest {
         k.budget = up(2 * k.was[indexOf(k.d)].debt + 1, step_(k.d));
         uint256 has = wallet(k.d, LIQUIDATOR);
         uint256 value = pay(k.d, LIQUIDATOR, k.budget);
-        vm.prank(LIQUIDATOR);
-        core.liquidate{ value: value }(k.who, k.d, k.c, k.burned, k.budget, 0, "", block.timestamp);
+        liquidate(k, value, k.c);
         k.paid = has + k.budget - wallet(k.d, LIQUIDATOR);
         price(k.c, normal(k.c));
         done(Did.LiquidateAllCollateral, k.d);
@@ -642,8 +707,7 @@ contract RoundingTest {
         uint256 raw = floor(floor(usd(k.d, removed), one(c), push.price(c)), 108, 100);
         k.claims[indexOf(c)] = floor(raw, Q, k.was[indexOf(c)].l.supplyIndex);
         require(k.claims[indexOf(c)] <= deposit && k.claims[indexOf(c)] != 0, "the test repays too much or too little");
-        vm.prank(LIQUIDATOR);
-        core.liquidate{ value: value }(k.who, k.d, c, k.burned, k.budget, 0, "", block.timestamp);
+        liquidate(k, value, c);
         uint256 got = owed(k.claims[indexOf(c)], k.was[indexOf(c)].l);
         uint256 exact = floor(removed * push.price(k.d), 108 * one(c), 100 * one(k.d) * push.price(c));
         near(exact, got, c == DOT ? step_(DOT) : 3);
@@ -683,6 +747,8 @@ contract RoundingTest {
         vm.prank(LIQUIDATOR);
         (bool ok, bytes memory why) = address(core).call{ value: value }(data);
         if (works && !ok) assembly { revert(add(why, 32), mload(why)) }
+        if (works && first == 0) keep(abi.decode(why, (Kylix.DustResult)));
+        else if (works) keep(abi.decode(why, (Kylix.TerminalResult)));
         require(works || (!ok && bytes4(why) == bytes4(keccak256("MinOutput(uint256,uint256)"))), "too small a payment is accepted");
     }
 
@@ -705,9 +771,12 @@ contract RoundingTest {
         uint256 burned = a == k.d ? k.burned : 0;
         uint256 lost = k.closed ? mine - burned : 0;
         Pool memory want = k.was[indexOf(a)];
+        reported(k, a, want, mine, burned);
         uint256 paid = afterPayment(a, want, mine, burned);
         if (a == k.d) require(k.paid == paid, "the liquidator pays the wrong amount");
+        Kylix.Ledger memory before = abi.decode(abi.encode(want.l), (Kylix.Ledger)); // a copy
         if (lost != 0) afterLoss(a, want, lost);
+        reportedLoss(a, lost, before, want.l, owed(before.supplyShares, before) - owed(want.l.supplyShares, want.l));
         borrower.debt = mine - burned - lost;
         borrower.deposit -= k.claims[indexOf(a)];
         own[a][LIQUIDATOR].claim += k.claims[indexOf(a)];
@@ -748,6 +817,7 @@ contract RoundingTest {
         if (loss == 0) return;
         uint256 left = p.owed - loss;
         p.l.supplyIndex = floor(left, Q, p.l.supplyShares);
+        if (p.l.supplyIndex == 0) p.l.exhausted = true; // lenders have nothing left
         // Lowering every balance can take slightly more than the loss. That part stays in the buffer.
         uint256 extra = left - owed(p.l.supplyShares, p.l);
         require(extra <= 1 + p.l.supplyShares / Q, "supplier loss rounding");
@@ -761,6 +831,7 @@ contract RoundingTest {
         require(got.borrowIndex == want.borrowIndex, "other borrowers' loans changed");
         require(got.cash == want.cash && got.supplyShares == want.supplyShares, "settlement cash");
         require(got.reserves == want.reserves, "reserves used");
+        require(got.exhausted == want.exhausted && got.terminal == want.terminal, "the pool has the wrong status");
         require(got.supplyIndex == want.supplyIndex, "lenders lose the wrong amount");
         require(got.buffer == want.buffer, "a settlement remainder is not in the buffer");
     }
@@ -822,6 +893,7 @@ contract RoundingTest {
         for (uint256 i; i < 3; ++i) {
             address a = assets[i];
             Pool memory p = look(a);
+            unchanged(a, config(a));
             uint256 deposits; uint256 debts;
             for (uint256 j; j < 6; ++j) {
                 address who = j < 4 ? people[j] : j == 4 ? LIQUIDATOR : visitor;
@@ -870,6 +942,7 @@ contract RoundingTest {
             require(p.l.reserves < step_(assets[i]), "collectable reserves stayed behind");
         }
         totals(); // all pools again, after the last person has left
+        for (uint160 who = 0x1000000; who < nextBorrower; ++who) for (uint256 i; i < 3; ++i) check(assets[i], address(who)); // all empty
     }
 
     /// Random histories of 40 steps, each followed by everybody leaving.
