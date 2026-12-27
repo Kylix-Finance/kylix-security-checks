@@ -38,6 +38,8 @@ contract RoundingTest {
     struct Own { uint256 deposit; uint256 debt; uint256 claim; }
     mapping(address => mapping(address => Own)) own;
     address visitor; // the temporary account in use
+    mapping(address => uint256) saved; // when each pool last saved its interest
+    mapping(address => bool) waiting; // interest was calculated, but not saved yet
 
     // Totals of one pool after interest up to now, and what the pool really holds.
     struct Pool { Kylix.Ledger l; uint256 debt; uint256 owed; uint256 held; }
@@ -76,6 +78,7 @@ contract RoundingTest {
                 core.configureProtectedSeed(a, SEED, "evidence");
             }
             core.activatePool(a);
+            saved[a] = block.timestamp;
         }
     }
 
@@ -138,7 +141,8 @@ contract RoundingTest {
         Kylix.Projection memory k = core.projectPool(a);
         p = fill(a, k.projected);
         Pool memory was = stored(a);
-        if (was.l.accruedAt == block.timestamp || was.debt == 0) {
+        require(was.l.accruedAt == saved[a], "Kylix has the wrong time for the last interest");
+        if (saved[a] == block.timestamp || was.debt == 0) {
             require(p.l.borrowIndex == was.l.borrowIndex && p.l.supplyIndex == was.l.supplyIndex && p.l.reserves == was.l.reserves && p.l.buffer == was.l.buffer, "interest without time or loans");
         } else {
             interest(a, was, p, k.sampledRate);
@@ -156,7 +160,7 @@ contract RoundingTest {
     /// Interest is split into reserves, suppliers and buffer. Nothing is created or lost.
     function interest(address a, Pool memory was, Pool memory now_, uint256 rate) private {
         require(rate >= 30e15 && rate <= 800e15, "the yearly rate is outside 3% to 80%");
-        uint256 index = floor(was.l.borrowIndex, exp(rate * (block.timestamp - was.l.accruedAt) * 1e18 / 31_557_600), Q);
+        uint256 index = floor(was.l.borrowIndex, exp(rate * (block.timestamp - saved[a]) * 1e18 / 31_557_600), Q);
         // The approved limit for the calculation itself: 2 parts in 10^18.
         uint256 off = index > now_.l.borrowIndex ? index - now_.l.borrowIndex : now_.l.borrowIndex - index;
         require(off <= 2 + index / 5e17, "borrowers pay the wrong interest");
@@ -167,7 +171,16 @@ contract RoundingTest {
         uint256 credited = now_.owed - was.owed;
         near(share, credited, 1 + was.l.supplyShares / Q);
         require(now_.l.buffer == was.l.buffer + (earned - cut - credited), "undistributed interest is not in the buffer");
-        if (earned != 0) done(Did.Interest, a);
+        waiting[a] = earned != 0;
+    }
+
+    /// The pool after an operation, which must have saved the interest up to now.
+    function saves(address a) private returns (Pool memory p) {
+        p = stored(a);
+        require(p.l.accruedAt == block.timestamp, "the interest was not saved");
+        saved[a] = block.timestamp;
+        if (waiting[a]) done(Did.Interest, a);
+        waiting[a] = false;
     }
 
     function stored(address a) private view returns (Pool memory p) {
@@ -244,7 +257,7 @@ contract RoundingTest {
         uint256 value = pay(a, who, x);
         vm.prank(who);
         uint256 minted = core.supply{ value: value }(a, x, 1, block.timestamp);
-        Pool memory now_ = stored(a);
+        Pool memory now_ = saves(a);
         require(now_.l.cash == was.l.cash + x, "supply cash");
         require(minted == floor(x, Q, was.l.supplyIndex), "supply shares must round down");
         require(wallet(a, who) == had, "the depositor paid another amount");
@@ -283,7 +296,7 @@ contract RoundingTest {
         uint256 had = wallet(a, who);
         vm.prank(who);
         uint256 minted = core.borrow(a, x, type(uint256).max, "", block.timestamp);
-        Pool memory now_ = stored(a);
+        Pool memory now_ = saves(a);
         require(wallet(a, who) == had + x && now_.l.cash == was.l.cash - x, "borrow cash");
         require(minted == ceil(x, Q, was.l.borrowIndex), "debt shares must round up");
         require(now_.l.debtShares == was.l.debtShares + minted, "debt shares");
@@ -323,8 +336,8 @@ contract RoundingTest {
         require(had - wallet(a, who) == paid, "the borrower paid another amount");
     }
 
-    function repaid(address a, Pool memory was, uint256 mine, uint256 burned, uint256 paid) private view {
-        Pool memory now_ = stored(a);
+    function repaid(address a, Pool memory was, uint256 mine, uint256 burned, uint256 paid) private {
+        Pool memory now_ = saves(a);
         require(now_.l.cash == was.l.cash + paid && now_.l.debtShares == was.l.debtShares - burned, "repayment totals");
         near(paid, debt(mine, was.l) - debt(mine - burned, was.l), step_(a));
         remainder(a, was, now_, paid - (was.debt - now_.debt), step_(a));
@@ -362,8 +375,8 @@ contract RoundingTest {
         return true;
     }
 
-    function _paidOut(address a, Pool memory was, uint256 mine, uint256 burned, uint256 x, uint256 limit) private view {
-        Pool memory now_ = stored(a);
+    function _paidOut(address a, Pool memory was, uint256 mine, uint256 burned, uint256 x, uint256 limit) private {
+        Pool memory now_ = saves(a);
         require(now_.l.cash == was.l.cash - x && now_.l.supplyShares == was.l.supplyShares - burned, "payout totals");
         near(owed(mine, now_.l) - owed(mine - burned, now_.l), x, limit);
         remainder(a, was, now_, was.owed - now_.owed - x, limit);
@@ -402,7 +415,7 @@ contract RoundingTest {
         if (x == 0) return;
         uint256 had = wallet(a, TREASURY);
         require(core.collectReserves(a, most) == x && wallet(a, TREASURY) == had + x, "collected amount rounds down");
-        Pool memory now_ = stored(a);
+        Pool memory now_ = saves(a);
         require(now_.l.cash == was.l.cash - x && now_.l.reserves == was.l.reserves - x && now_.l.buffer == was.l.buffer && now_.owed == was.owed, "collection is exact");
         done(Did.CollectReserves, a);
     }
@@ -414,7 +427,7 @@ contract RoundingTest {
         vm.prank(people[0]);
         core.recapitalize{ value: value }(a, x);
         require(wallet(a, people[0]) == had, "capital paid");
-        Pool memory now_ = stored(a);
+        Pool memory now_ = saves(a);
         require(now_.l.cash == was.l.cash + x && now_.owed == was.owed, "capital is exact");
         remainder(a, was, now_, x, x);
         done(Did.AddCapital, a);
@@ -591,7 +604,13 @@ contract RoundingTest {
         own[a][LIQUIDATOR].claim += k.claims[at(a)];
         check(a, k.who);
         check(a, LIQUIDATOR);
-        same(want.l, look(a).l);
+        settledNow(a, want.l, burned + lost != 0);
+    }
+
+    /// A changed loan must save the interest. In other pools of the borrower, Kylix may save it or leave it for later.
+    function settledNow(address a, Kylix.Ledger memory want, bool changed) private {
+        if (changed || stored(a).l.accruedAt == block.timestamp) saves(a);
+        same(want, look(a).l);
     }
 
     /// Changes `p` to what it must be after the payment.

@@ -75,6 +75,8 @@ const tools = async () => {
     const bytes = await download('https://github.com/argotorg/solidity/releases/download/v0.8.38/solc-static-linux', '65c3180a336eabb6bdc4bbd49cc405aeb233976964ae6c11fba2a6c8be8f3243')
     writeFileSync(solc, bytes); chmodSync(solc, 0o755)
   }
+  // The digest of the program inside the archive, checked again on every run.
+  const forgeDigest = '678fdce22159d43ece16eb49a3a3e7196203988fc1fc97c5b4555a538f8f49d3'
   if (!existsSync(forge)) {
     const bytes = await download('https://github.com/foundry-rs/foundry/releases/download/nightly-cc29fe1ce8ba9366dc3bdb57ddf790d51420cfd5/foundry_nightly_linux_amd64.tar.gz', '3bea287e11b92cf8144a0d0aaffe8cba9fe9dc6d7bcaf88c8d1375f060ae4ee7')
     const archive = join(folder, 'foundry.tar.gz')
@@ -82,11 +84,15 @@ const tools = async () => {
     if (spawnSync('tar', ['-xzf', archive, '-C', folder, 'forge']).status !== 0) stop('could not unpack Foundry')
     rmSync(archive)
   }
+  for (const [file, digest] of [[solc, '65c3180a336eabb6bdc4bbd49cc405aeb233976964ae6c11fba2a6c8be8f3243'], [forge, forgeDigest]]) {
+    if (sha256(readFileSync(file)) !== digest) stop(`${file} is not the expected file. Delete it and start again`)
+  }
   return [forge, solc]
 }
 
 console.log('1. Get the test tools')
 const [forge, solc] = await tools()
+console.log(`   ${spawnSync(forge, ['--version'], { encoding: 'utf8' }).stdout.split('\n')[0]}, Solidity 0.8.38`)
 const test = folder => {
   const run = spawnSync(forge, ['test', '--root', folder, '--use', solc, '-vv'], { cwd: folder, encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, FOUNDRY_DISABLE_NIGHTLY_WARNING: '1', FOUNDRY_PROFILE: 'default' } })
   return { ok: run.status === 0, output: `${run.stdout}\n${run.stderr}` }
@@ -95,6 +101,7 @@ const test = folder => {
 console.log('2. Read Kylix from Polkadot Hub')
 if (BigInt(await call('eth_chainId', [])) !== 420420419n) stop('this server is not Polkadot Hub')
 const { number: block, hash, timestamp } = await call('eth_getBlockByNumber', ['finalized', false])
+if (![block, timestamp].every(value => /^0x[0-9a-f]+$/.test(value)) || !/^0x[0-9a-f]{64}$/.test(hash)) stop('the server gave an invalid block')
 if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 600) stop('the last final block of this server is more than 10 minutes old. Check the clock of your computer or use another server')
 const manifest = readFileSync(new URL('../../reports/HUB-R0001/data/manifest.json', import.meta.url))
 if (sha256(manifest) !== '63968178b5ed9826a34f9e50eb3bbe2ff573d9c90cf51360ee76fc7482685c26') stop('the copy of report HUB-R0001 was changed')
@@ -113,32 +120,40 @@ const router = await call('eth_call', [{ to: core, data: '0x55a29e91' }, block])
 if (`0x${router.slice(-40)}` !== CODE.find(([name]) => name === 'router')[2]) stop('Kylix now uses another price router. This proof is for the older one')
 for (const [name, asset] of Object.entries(POOLS)) files[`pool-${name}`] = await call('eth_call', [{ to: core, data: `0xbbe4f6db${asset.padStart(64, '0')}` }, block])
 if ((await call('eth_getBlockByNumber', [block, false])).hash !== hash) stop('the server changed its answer for the same block. Start again')
-rmSync(join(here, 'code'), { recursive: true, force: true })
-mkdirSync(join(here, 'code'))
-for (const [name, hex] of Object.entries(files)) writeFileSync(join(here, 'code', `${name}.hex`), hex)
-console.log(`   ${CODE.length} contracts at block ${Number(block)}. Their code is the code in report HUB-R0001`)
+
+// Every run and every bug gets a new folder, with the files that were checked above.
+const inNewFolder = (code, work) => {
+  const folder = mkdtempSync(join(here, 'run-'))
+  try {
+    for (const item of ['foundry.toml', 'test']) cpSync(join(here, item), join(folder, item), { recursive: true })
+    mkdirSync(join(folder, 'code'))
+    for (const [name, hex] of Object.entries(code)) writeFileSync(join(folder, 'code', `${name}.hex`), hex)
+    return work(folder)
+  } finally { rmSync(folder, { recursive: true, force: true }) }
+}
+console.log(`   ${CODE.length} contracts at block ${Number(block)}, ${hash}\n   Their code is the code in report HUB-R0001`)
 
 console.log('3. Run the tests on that code. This takes up to three minutes')
-const live = test(here)
+const live = inNewFolder(files, test)
 if (!live.ok) { console.log(live.output); stop('a test failed on the live code') }
 for (const name of TESTS) if (!live.output.includes(`[PASS] ${name}`)) stop(`this test did not run: ${name}`)
 console.log(live.output.split('\n').filter(line => /^\[PASS\]|USDC \d/.test(line)).map(line => `   ${line.trim()}`).join('\n'))
 
 console.log('4. Put one rounding bug at a time into a copy. The tests must notice each one')
 for (const { bug, caught, patch } of BUGS) {
-  const copy = mkdtempSync(join(here, 'bug-'))
-  try {
-    for (const item of ['foundry.toml', 'test', 'code']) cpSync(join(here, item), join(copy, item), { recursive: true })
-    for (const [name, position, right, wrong] of patch) {
-      const hex = files[name], at = 2 + position * 2
-      if (hex.slice(at, at + right.length) !== right) stop(`the bytes to change are not in ${name}`)
-      writeFileSync(join(copy, 'code', `${name}.hex`), hex.slice(0, at) + wrong + hex.slice(at + wrong.length))
-    }
-    const broken = test(copy)
-    const failures = broken.output.match(/^\[FAIL.*$/gm) ?? []
-    if (broken.ok || !failures.length || failures.some(line => line.includes('setUp()'))) stop(`the tests did not notice: ${bug}`)
-    if (!failures.some(line => line.includes(caught))) stop(`the tests noticed "${bug}" for another reason: ${failures[0]}`)
-    console.log(`   noticed: ${bug}`)
-  } finally { rmSync(copy, { recursive: true, force: true }) }
+  const code = { ...files }
+  for (const [name, position, right, wrong] of patch) {
+    const hex = code[name], at = 2 + position * 2
+    if (hex.slice(at, at + right.length) !== right) stop(`the bytes to change are not in ${name}`)
+    code[name] = hex.slice(0, at) + wrong + hex.slice(at + wrong.length)
+  }
+  const broken = inNewFolder(code, test), failures = broken.output.match(/^\[FAIL.*$/gm) ?? []
+  if (broken.ok || !failures.length || failures.some(line => line.includes('setUp()'))) stop(`the tests did not notice: ${bug}`)
+  if (!failures.some(line => line.includes(caught))) stop(`the tests noticed "${bug}" for another reason: ${failures[0]}`)
+  console.log(`   noticed: ${bug}`)
 }
+// The checked code, for people who want to continue with it.
+rmSync(join(here, 'code'), { recursive: true, force: true })
+mkdirSync(join(here, 'code'))
+for (const [name, hex] of Object.entries(files)) writeFileSync(join(here, 'code', `${name}.hex`), hex)
 console.log(`PASSED: ${TESTS.length} tests on the live code, and ${BUGS.length} of ${BUGS.length} bugs noticed`)

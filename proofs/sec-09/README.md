@@ -2,7 +2,7 @@
 
 Tokens have a smallest unit, so Kylix must round. This proof tests **SEC-09**: *rounding stays within approved asset precision, and remainders are accounted for.* It runs the contract code that is live on Polkadot Hub, on your own computer.
 
-**Result on 27 December 2026: every test passed.** In each deposit, loan, repayment and withdrawal, the remainder was at most one transferable unit. Every remainder was in the pool's rounding buffer.
+**Result on 27 December 2026: every test passed.** In each deposit, loan, repayment and withdrawal, rounding cost the person at most one transferable unit. In the pool's totals, every remainder was in its rounding buffer.
 
 This result is not in an official report yet. The signed report [HUB-R0001](../../reports/HUB-R0001/README.md) still says that none of the 24 checks is fully proven. The next report can include this one, with a new scope and new signatures.
 
@@ -31,19 +31,21 @@ The test calculates every expected amount and share itself, and keeps its own re
 
 | Action | What must be true |
 | --- | --- |
-| Deposit, borrow, withdraw a chosen amount | The remainder is at most 0.000001 USDC or USDt, or 0.000000000000000001 DOT |
-| Repay, withdraw everything, take out liquidated collateral, close a leftover | The remainder is at most one transferable unit: 0.000001 USDC or USDt, or 0.0000000001 DOT. A repayment is the smallest amount that Hub can transfer for that debt |
-| Interest | The interest is right for the yearly rate that Kylix chose, to 2 parts in 10^18. All of it goes to lenders, reserves and the rounding buffer. Reserves get 10%, rounded down |
+| Deposit, borrow, withdraw a chosen amount | Rounding costs at most 0.000001 USDC or USDt, or 0.000000000000000001 DOT |
+| Repay, withdraw everything, take out liquidated collateral, close a leftover | Rounding costs at most one transferable unit: 0.000001 USDC or USDt, or 0.0000000001 DOT. A repayment is the smallest amount that Hub can transfer for that debt |
+| Interest | The number that all loans grow with follows from the yearly rate that Kylix chose and the time that passed. It may differ from the calculation by 2 parts in 10^18 plus two of its smallest steps. The interest charged goes completely to lenders, reserves and the rounding buffer. Reserves get 10%, rounded down |
 | Reserves and added capital | The amount that moves is exact |
-| Liquidation of a part | The liquidator pays the debt they repay, rounded up to one transferable unit. They receive exactly the calculated collateral, never more than the repaid value plus 8%. Rounding makes it at most 0.000003 USDC or USDt less, or 0.0000000001 DOT |
-| Liquidation of all remaining collateral | Kylix refuses a payment that is 1% too small to cover the collateral with the 8% on top |
-| Loss | The whole remaining loan is closed. The buffer pays first, then reserves, then lenders. What rounding takes on top stays in the buffer. Other people's loans do not change |
+| Liquidation of a part | The liquidator pays the debt they repay, rounded up to one transferable unit. They receive exactly the calculated collateral, never more than 108% of the value of the debt removed. Compared with that value in whole smallest units, rounding takes at most 0.000003 USDC or USDt, or 0.0000000001 DOT |
+| Liquidation of all remaining collateral | Two payments are tried. One that covers the collateral with the 8% on top is accepted, and one that is about 1% lower is refused. The exact limit between them is not tested |
+| Loss | The whole remaining loan is closed. The rounding buffer pays first, then reserves, then lenders. What rounding takes on top stays in the buffer. Other people's loans do not change |
 | After every step | Cash plus loans equals deposits plus reserves plus buffer. Kylix really holds that cash. Every person in the test owns the calculated shares |
 | After everybody leaves | The money left is exactly the reserves plus the buffer, and the 0.01 USDC or USDt that Kylix keeps in the account for Hub |
 
 Some borrowers have two loans or two collaterals, and some collateral is in the same asset as the loan. Some losses happen while an earlier liquidator still has collateral in the pool.
 
-The rounding buffer is an account inside each pool. It keeps the remainders and is the first to pay for a loss.
+The last two rows are checked after each step or history. The number 20 is not about them.
+
+The rounding buffer is an account inside each pool. It keeps the remainders and is the first to pay for a loss. One person's balance and the pool's total are rounded separately. So a person can lose one smallest unit that the total, and therefore the buffer, does not show.
 
 "Smallest unit" is the smallest amount the contracts can count. For DOT, Hub can only transfer 100,000,000 of them at a time. That is the transferable unit.
 
@@ -55,6 +57,7 @@ Interest and losses are shared through one number for the whole pool. Rounding t
 - **No human has audited the code.** AI models wrote and reviewed this proof for Kylix.
 - **It does not check which interest rate Kylix chooses,** only that the rate is between 3% and 80% a year and that the interest follows from it.
 - The code runs in a standard Ethereum test program, not in Hub's own. The accounts, amounts, prices and tokens are invented. The test tokens always transfer the exact amount.
+- Both price sources always agree in the test. One separate account does all liquidations. Repayments are offered in whole transferable units. To reach a loss without a liquidation, the test first tells Kylix to treat the collateral as worthless, which on Hub only the founders can do.
 - All pools and borrowing are open in the test. On Hub, they can be closed or limited.
 - The largest single deposit in the test is about 20 million tokens. Larger amounts are not tested. Neither are the limits that stop a pool when its numbers become extremely large.
 - Payments with a signed permission, payments through the forwarding contract, and Hub's own minimum balances are not part of this test. Neither are assets added later.

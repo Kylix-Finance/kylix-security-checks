@@ -1,5 +1,5 @@
 node_modules
-proofs/*/bug-*
+proofs/*/run-*
 proofs/*/cache
 proofs/*/code
 proofs/*/out
