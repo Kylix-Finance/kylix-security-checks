@@ -19,7 +19,7 @@
 
 ## Second campaign
 
-HUB-CHECK-2 has 24 controls and 25 cases. It reuses six models and runs 13 public commands that supply 18 observations. A command can supply two different cases, such as a local test of a withdrawal with debt and a finalized USDC withdrawal without debt. A further case tracks recovery across services and remains pending. The four isolated browser measurements only address one part of SEC-19.
+HUB-CHECK-2 has 24 controls and 25 cases. It reuses six models and runs 13 public check scripts plus a separate two-provider comparison. Together these supply 18 observations. A command can supply two different cases, such as a local test of a withdrawal with debt and a finalized USDC withdrawal without debt. A further case tracks recovery across services and remains pending. The four isolated browser measurements only address one part of SEC-19.
 
 - A model counts toward a control only if the control requires a model. The two price-related models still illustrate SEC-01 and SEC-24. Neither earns credit there. The first signed report retains its original counting rule.
 - A control with a failed case fails. Otherwise it stays pending until evidence of a required kind is checked. It passes within the examples only if every required kind is present and all cases pass. Other supported controls are partial.

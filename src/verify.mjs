@@ -79,11 +79,14 @@ try {
     if (!result.coverage) console.log('The report states: results not readable')
     else {
       const count = Object.values(result.coverage.controls).reduce((n, c) => ({ ...n, [c.state]: (n[c.state] ?? 0) + 1 }), {})
-      console.log(`Evidence checked: ${result.coverage.cases.filter(c => c.state === 'passed').length} of ${result.coverage.cases.length} cases passed. Controls: ${Object.entries({ passed: 0, ...count }).map(([k, n]) => `${n} ${k}`).join(', ')}`)
+      console.log(`Reported results show ${result.coverage.cases.filter(c => c.state === 'passed').length} of ${result.coverage.cases.length} cases passed.`)
+      if (['integrity', 'provenance', 'reproducibility'].every(d => result.dimensions[d].status === 'match')) {
+        console.log(`Controls credited within the tested examples — ${Object.entries({ passed: 0, ...count }).map(([k, n]) => `${n} ${k}`).join(', ')}.`)
+      } else console.log('Control totals require matching integrity, provenance and replay. See the verification results above.')
     }
     for (const text of result.limitations) console.log(`The report states a limit: ${JSON.stringify(text).replace(/[^\x20-\x7e]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}`)
     if (result.drift?.reassess.length) console.log(`Check again: ${result.drift.reassess.join(', ')}`)
-    console.log('The Hub answers come from the RPC you chose. Use your own node if you do not want to trust one.')
+    console.log('The receipt and deployment checks use your chosen RPCs. The second campaign also uses fixed public providers and the Kylix app for proof replay.')
   }
   process.exitCode = code
 } catch (error) {

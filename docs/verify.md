@@ -52,7 +52,7 @@ It does not check an official report, an attestation or a Hub record. `bash test
 ## What you still trust
 
 - For the second campaign, observations beyond the models require an intact report, GitHub provenance and repeated proof commands. The verifier repeats the comparison with operator records. It cannot confirm the original operator measurement independently. A changed live build may prevent repeating a historical comparison.
-- The Hub answers come from the RPC you choose. The tool checks the publisher's signature and the block header, but it does not check Polkadot consensus or prove that the transaction is inside that block. Run your own node to remove this trust.
+- Receipt and deployment comparisons use the RPCs you choose. The second campaign also relies on fixed public RPCs for its functional checks. The tool checks the publisher's signature and the block header, but it does not check Polkadot consensus or prove that the transaction is inside that block. A node you operate can supply the receipt and deployment comparisons.
 - `policy/trust.json` names the approved publisher and the approved workflow. Get it from more than one place. It must never come from the report folder.
 - `provenance` uses GitHub's `gh` tool and trusts GitHub's signing service.
 - Someone who controls every Kylix channel could hide a whole campaign. Compare the history with a checkpoint that someone else keeps.

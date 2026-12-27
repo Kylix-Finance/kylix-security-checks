@@ -103,3 +103,11 @@ test('historical approval plans and the newer recovery experiment have separate 
   assert.equal(earlier.source, '1c7f53b5db34b7d485890a642e58cb87a7d15552')
   assert.equal(browserComponent.value, current.builtBrowser)
 })
+
+test('checking file integrity alone never claims that cases were repeated', async () => {
+  const { execFileSync } = await import('node:child_process')
+  const output = execFileSync(process.execPath, ['src/verify.mjs', '--release', 'reports/HUB-R0001/data', '--require', 'integrity'], { cwd: root, encoding: 'utf8' })
+  assert.match(output, /Reported results show 6 of 6 cases passed/)
+  assert.match(output, /reproducibility\s+unknown/)
+  assert.doesNotMatch(output, /Controls credited|Evidence checked/)
+})
