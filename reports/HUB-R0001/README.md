@@ -4,6 +4,8 @@
 
 ![Kylix planned 24 safety checks. This report partly covers 4 of them, and 20 are still open.](checks.svg)
 
+“Partly covered” means only that a calculated example touches the check. For 01 and 24, an example is not even one of the kinds of evidence that the check needs.
+
 **This is not an audit. Kylix chose, wrote and ran these checks. The examples use invented amounts and do not run the contracts.** The report describes 27 December 2026. It counts as out of date after 26 January 2027, 00:58:25 UTC, or earlier if Kylix changes.
 
 ## Example: liquidations stop for an hour and lenders lose about 9%
@@ -37,15 +39,15 @@ Kylix compares two price sources. In 5 of the 12 situations calculated, the pric
 
 “Allowed” covers only the price rule. Other limits can still refuse an action.
 
-## Example: USDC falls and lenders carry the fall
+## Example: USDC falls to $0.10 and lenders lose 90% of the value
 
 Loan and collateral are both USDC. Lenders are owed the same number of USDC, but each one is worth less. The bars show the value left at each USDC price.
 
 ![At $1.00, 100% of the value is left. At $0.90, 90% of the value is left. At $0.60, 60% of the value is left. At $0.10, 10% of the value is left](usdc.svg)
 
-## Example: reserves pay first, then lenders
+## Example: the reserve pays before lenders
 
-100 is owed and only 93 can be recovered. Kylix has 2 in reserve, so lenders lose 5.
+100 is owed and only 93 can be recovered. Kylix has 2 in reserve, so lenders lose 5. This example has no buffer, which would pay before the reserve. It tests only that a reserve is counted once.
 
 ![93 recovered, 2 from the reserve, 5 lost by lenders](reserve.svg)
 
@@ -66,7 +68,7 @@ If Kylix does not know how much can be recovered, the report shows the loss as u
 
 ## Who reviewed it
 
-No second person reviewed this report. An AI model, Codex (gpt-6.2-sol), reviewed it. This note is from Kylix and is not part of the signed report.
+No second person reviewed this report. An AI model, Codex, reviewed it twice: gpt-6.2-sol before it was signed, and gpt-6.3-astra after it was published. The second review calculated all six examples again with the same results, found no reason to withdraw the report, and led to corrections in the text of these pages. This note is from Kylix and is not part of the signed report.
 
 ## Check the official report
 

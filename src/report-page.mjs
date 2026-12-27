@@ -56,17 +56,22 @@ export function facts(dir) {
 }
 
 const worst = d => `${Math.round(d.delay.at(-1).lost * 100 / LENT)}%`
-const titles = d => ({ checks: 'No check is fully proven yet', delay: `Example: liquidations stop for an hour and lenders lose about ${worst(d)}`, price: 'Example: no trusted price, but repaying stays possible', usdc: 'Example: USDC falls and lenders carry the fall', reserve: 'Example: reserves pay first, then lenders' })
+const titles = d => ({ checks: 'No check is fully proven yet', delay: `Example: liquidations stop for an hour and lenders lose about ${worst(d)}`, price: 'Example: no trusted price, but repaying stays possible', usdc: `Example: USDC falls to $${d.usdc.at(-1).price.toFixed(2)} and lenders lose ${100 - d.usdc.at(-1).left}% of the value`, reserve: 'Example: the reserve pays before lenders' })
 const TEXT = {
   notAudit: 'This is not an audit. Kylix chose, wrote and ran these checks. The examples use invented amounts and do not run the contracts.',
   delay: 'Lenders deposited 200,000. The collateral loses 40% of its price in one hour. Each bar shows where the lenders’ money is at the end, by how long liquidations were down.',
   delayNote: 'Money still owed could also be lost if it is not repaid later. The example assumes no buffer, no reserves, payments rounded up to whole units and a second liquidator with enough money at minute 61. Real losses could be larger.',
   priceNote: '“Allowed” covers only the price rule. Other limits can still refuse an action.',
   usdc: 'Loan and collateral are both USDC. Lenders are owed the same number of USDC, but each one is worth less. The bars show the value left at each USDC price.',
-  reserve: '100 is owed and only 93 can be recovered. Kylix has 2 in reserve, so lenders lose 5.',
+  reserve: '100 is owed and only 93 can be recovered. Kylix has 2 in reserve, so lenders lose 5. This example has no buffer, which would pay before the reserve. It tests only that a reserve is counted once.',
   unknown: 'If Kylix does not know how much can be recovered, the report shows the loss as unknown, never as zero.'
 }
 const checksText = d => `Kylix planned ${d.controls.length} safety checks. This report partly covers ${d.partly} of them, and ${d.controls.length - d.partly} are still open.`
+// A model can touch a control whose own evidence list has no model.
+const partlyText = d => {
+  const other = d.controls.filter(c => c.partly && !c.requiredEvidence.includes('model')).map(c => c.id.slice(4))
+  return `“Partly covered” means only that a calculated example touches the check.${other.length ? ` For ${other.join(' and ')}, an example is not even one of the kinds of evidence that the check needs.` : ''}`
+}
 const priceText = d => `Kylix compares two price sources. In ${d.good} of the ${d.good + d.bad} situations calculated, the price could be used. In the other ${d.bad} it was missing, too old, dated wrongly or the sources disagreed.`
 const about = d => `The report describes ${day(d.manifest.observedAt)}. It counts as out of date after ${minute(d.manifest.validUntil)}, or earlier if Kylix changes.`
 const release = d => `https://github.com/Kylix-Finance/kylix-security-checks/releases/tag/${d.manifest.reportId}`
@@ -79,7 +84,7 @@ export function html(d) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Kylix security report ${esc(d.manifest.reportId)}</title>
 <style>${CSS}</style></head><body>
-<header class="band top"><div class="two mid"><div><h1>${t.checks}</h1><p>${checksText(d)}</p><p><b>${TEXT.notAudit}</b></p><p>${about(d)}</p></div>
+<header class="band top"><div class="two mid"><div><h1>${t.checks}</h1><p>${checksText(d)} ${partlyText(d)}</p><p><b>${TEXT.notAudit}</b></p><p>${about(d)}</p></div>
 <div><div class="sq" role="img" aria-label="Partly covered: ${d.controls.filter(c => c.partly).map(id).join(', ')}. The others are open.">${d.controls.map(c => `<i class="${c.partly ? 'half' : ''}" title="${esc(c.question)}">${id(c)}</i>`).join('')}</div>
 ${key([['box half', `Partly covered: ${d.partly}`], ['box', `Open: ${d.controls.length - d.partly}`]])}</div></div></header>
 <main><div class="band"><h2>${t.delay}</h2><p>${TEXT.delay}</p>${key([['cash', 'In cash'], ['owed', 'Still owed by borrowers'], ['lost', 'Lost']])}
@@ -142,6 +147,8 @@ export function markdown(d) {
 **${t.checks}.** ${checksText(d)}
 
 ![${checksText(d)}](checks.svg)
+
+${partlyText(d)}
 
 **${TEXT.notAudit}** ${about(d)}
 
