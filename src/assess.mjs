@@ -22,6 +22,20 @@ const live = await deploymentFrom(o['eth-rpc'], policy)
 const missing = Object.entries(live.components).filter(([, c]) => c.value === null).map(([name]) => name)
 if (missing.length) throw new Error(`Could not read from Hub: ${missing.join(', ')}`)
 
+// The second word of the limits is the borrow cap.
+const borrowCap = BigInt(`0x${live.components['usdc-limits'].value.slice(66, 130)}`)
+const limitations = [
+  'All cases are models with synthetic inputs. They do not run the contracts.',
+  'No control has complete evidence.',
+  'No human has audited the contract code.',
+  borrowCap === 0n ? `USDC borrowing was closed at Hub block ${live.block}.` : `The USDC borrowing limit at Hub block ${live.block} was ${borrowCap} units of 0.000001 USDC.`,
+  'In the cases, "allowed" means that the price rule permits the action. Other limits can still refuse it.',
+  'In one synthetic case the price falls 40% in one hour, liquidation is down for 60 minutes and lenders lose 18,888 of 200,000. It assumes no buffer, no reserves, payments rounded up to whole units and a second liquidator at minute 61. Real losses could be larger.',
+  'In the same case with outages of 0, 5, 15 and 30 minutes no loss is shown, because 16,250 of unpaid debt counts as recoverable.',
+  'The app build, the off-chain services and the Hub runtime version are not compared.',
+  `Contract values were read from one RPC at Hub block ${live.block}.`
+]
+
 const time = ms => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z')
 const started = Date.now()
 const { attempts, outputs } = publicAttempts(catalog, replay(root).attempts, time(started))
@@ -36,7 +50,7 @@ const manifest = buildManifest({
   files, reportId: o.report, sequence: Number(o.sequence), previousManifestDigest: o.previous ?? null, run: { startBlock: live.block, endBlock },
   sourceRevision: o.revision, runIds: [o.run], observedAt: time(started), validUntil: time(started + catalog.expiry.maxAgeDays * 86400000),
   release: Object.entries(live.components).map(([component, c]) => ({ component, category: c.category, value: c.value })),
-  limitations: ['All cases are models with synthetic inputs.', 'No control has complete evidence.', 'The app build and the off-chain services are not compared.', `Contract values were read at Hub block ${live.block}.`]
+  limitations
 })
 mkdirSync(join(out, 'cases'), { recursive: true })
 for (const [path, bytes] of Object.entries({ ...files, 'manifest.json': manifest })) writeFileSync(join(out, path), bytes, { flag: 'wx' })
