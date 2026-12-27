@@ -53,6 +53,7 @@ interface Kylix {
     function repayAll(address, uint256, uint256) external payable returns (uint256, uint256);
     function withdraw(address, uint256, uint256, bytes calldata) external returns (uint256);
     function withdrawAll(address, uint256, uint256, bytes calldata) external returns (uint256, uint256);
+    function enableCollateral(address, bytes calldata) external;
     function closeDustPosition(address, uint8) external returns (uint256);
     function collectReserves(address, uint256) external returns (uint256);
     function recapitalize(address, uint256) external payable;
