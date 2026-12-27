@@ -22,7 +22,8 @@ Before you deposit, you should know how you could lose money, and you should not
 | Does a deposit credit the right shares? | [Check deposits for three assets locally and one historical USDC deposit on Hub](proofs/sec-05/README.md). |
 | How does a loan affect withdrawals? | [Compare a local example with a loan and a real withdrawal without debt](proofs/sec-04/README.md). |
 | Which browser build am I getting? | [Compare the public browser file with the 27 December release observation](proofs/sec-22/README.md). |
-| What can I use now? | Six calculated examples, tests of rounding, deposits and withdrawals, two USDC checks and a browser build comparison. They cannot tell you whether your own deposit is safe |
+| What if the app cannot read Hub? | [See four browser recovery measurements](proofs/sec-19/README.md). These timings come from isolated examples. |
+| What can I use now? | Six calculated examples, tests of rounding, deposits and withdrawals, two USDC checks, a browser build comparison and recovery observations. They cannot tell you whether your own deposit is safe |
 
 ## What could happen to my money?
 
