@@ -26,3 +26,17 @@ The check reads the transaction, receipt, transfer event and balances at the end
 ## Limits
 
 This is partial evidence for SEC-21, outside the signed report. Both snapshots for each action showed zero debt. We have not checked other assets, withdrawals constrained by collateral, other transactions within these blocks outside the Ethereum transaction list, or every contract setting. We rely on the RPC answers. Separate implementation tests are still required. No human audited the code.
+
+## Did two providers see the same transactions?
+
+From a clean checkout with Node 22.22.3, run this additional check.
+
+```sh
+npm ci --ignore-scripts && npm run sec-21:providers
+```
+
+The command asks Parity and Dwellir for the native Hub blocks containing the [approval](../sec-12/README.md), deposit and withdrawal. It checks that both report the expected chain, finalized heights at or above the transactions and the same recorded blocks. It reads the Ethereum transaction bytes inside each native block and calculates each transaction hash. Each must appear once. Changing one byte must give a different hash.
+
+This checks inclusion as reported by two providers. It does not verify consensus or compare execution results. Use the main SEC-21 command for receipts and balances. Native block hashes differ from the Ethereum block hashes for the same heights.
+
+For the separate local accounting tests on USDC, USDt and DOT, run `npm run sec-04`. That command checks the tokens received and cash booked on deposit and the reverse movements on withdrawal. It uses substitute tokens and local balances. The only live movements checked here are USDC.
