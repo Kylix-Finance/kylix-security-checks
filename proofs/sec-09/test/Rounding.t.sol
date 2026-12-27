@@ -39,6 +39,7 @@ contract RoundingTest {
     // The test's own record of who owns what: asset, person.
     struct Own { uint256 deposit; uint256 debt; uint256 claim; }
     mapping(address => mapping(address => Own)) own;
+    mapping(address => mapping(address => uint256)) purse; // what each wallet must hold: asset, person
     address visitor; // the temporary account in use
     mapping(address => uint256) rate; // the yearly rate that Kylix last chose
     mapping(address => uint256) saved; // when each pool last saved its interest
@@ -252,6 +253,7 @@ contract RoundingTest {
     }
 
     function pay(address a, address who, uint256 x) private returns (uint256 value) {
+        purse[a][who] += x;
         if (a == DOT) { vm.deal(who, who.balance + x); return x; }
         Token(a).mint(who, x);
     }
@@ -280,6 +282,7 @@ contract RoundingTest {
         require(wallet(a, who) == had, "the depositor paid another amount");
         require(now_.l.supplyShares == was.l.supplyShares + minted, "supply shares");
         own[a][who].deposit += minted;
+        purse[a][who] -= x;
         check(a, who);
         near(x, owed(mine + minted, now_.l) - owed(mine, now_.l), 1);
         remainder(a, was, now_, x - (now_.owed - was.owed), 1);
@@ -290,6 +293,7 @@ contract RoundingTest {
     function check(address a, address who) private view {
         Kylix.Position memory x = core.getPosition(who, a);
         Own memory y = own[a][who];
+        require(wallet(a, who) == purse[a][who], "somebody's wallet is wrong");
         require(x.depositShares == y.deposit && x.debtShares == y.debt && x.claimShares == y.claim, "somebody's shares are wrong");
     }
 
@@ -318,6 +322,7 @@ contract RoundingTest {
         require(minted == ceil(x, Q, was.l.borrowIndex), "debt shares must round up");
         require(now_.l.debtShares == was.l.debtShares + minted, "debt shares");
         own[a][who].debt += minted;
+        purse[a][who] += x;
         check(a, who);
         near(debt(mine + minted, now_.l) - debt(mine, now_.l), x, 1);
         remainder(a, was, now_, now_.debt - was.debt - x, 1);
@@ -341,6 +346,7 @@ contract RoundingTest {
         require(paid == up(debt(burned, was.l), unit) && paid <= x, "the repayment is not the smallest possible one");
         repaid(a, was, mine, burned, paid);
         own[a][who].debt = mine - burned;
+        purse[a][who] -= paid;
         check(a, who);
         done(burned < mine ? Did.Repay : all ? Did.RepayAll : Did.RepayCoversAll, a);
     }
@@ -388,6 +394,7 @@ contract RoundingTest {
         if (all) require(x == most, "the whole balance rounds down to a transferable amount");
         require(wallet(a, who) == had + x, "withdrawal cash");
         own[a][who].deposit -= burned;
+        purse[a][who] += x;
         check(a, who);
         _paidOut(a, was, p.depositShares, burned, x, all ? unit : 1);
         done(!all ? Did.Withdraw : indebted ? Did.WithdrawAllWithLoan : Did.WithdrawAll, a);
@@ -476,6 +483,8 @@ contract RoundingTest {
         wait_(1 hours + draw(1 days));
         Pool memory was = look(a);
         uint256 earned = was.debt - stored(a).debt;
+        Kylix.Ledger[3] memory all;
+        for (uint256 i; i < 3; ++i) all[i] = look(assets[i]).l;
         Kylix.Config memory other = config(a);
         bool share = draw(2) == 0;
         // Another reserve share, or 80% a year at every moment. Kylix must not use it for the time that has passed.
@@ -489,7 +498,7 @@ contract RoundingTest {
             same(was.l, saves(a).l);
             for (uint256 j; j < 3; ++j) {
                 unchanged(assets[j], assets[j] == a ? next : config(assets[j]));
-                look(assets[j]);
+                if (assets[j] != a) same(all[j], look(assets[j]).l); // interest up to now, as before
             }
         }
         if (different) done(share ? Did.ChangeReserveShare : Did.ChangeRate, a);
@@ -517,6 +526,7 @@ contract RoundingTest {
         if (x == 0) return;
         uint256 had = wallet(a, TREASURY);
         require(core.collectReserves(a, most) == x && wallet(a, TREASURY) == had + x, "collected amount rounds down");
+        purse[a][TREASURY] += x;
         Pool memory now_ = saves(a);
         was.l.cash -= x;
         was.l.reserves -= x;
@@ -530,6 +540,7 @@ contract RoundingTest {
         uint256 value = pay(a, people[0], x);
         vm.prank(people[0]);
         core.recapitalize{ value: value }(a, x);
+        purse[a][people[0]] -= x;
         require(wallet(a, people[0]) == had, "capital paid");
         Pool memory now_ = saves(a);
         require(now_.l.cash == was.l.cash + x && now_.owed == was.owed, "capital is exact");
@@ -826,7 +837,10 @@ contract RoundingTest {
         Pool memory want = k.was[indexOf(a)];
         reported(k, a, want, mine, burned);
         uint256 paid = afterPayment(a, want, mine, burned);
-        if (a == k.d) require(k.paid == paid, "the liquidator pays the wrong amount");
+        if (a == k.d) {
+            require(k.paid == paid, "the liquidator pays the wrong amount");
+            purse[a][LIQUIDATOR] -= paid;
+        }
         Kylix.Ledger memory before = abi.decode(abi.encode(want.l), (Kylix.Ledger)); // a copy
         if (lost != 0) afterLoss(a, want, lost);
         reportedLoss(a, lost, before, want.l, owed(before.supplyShares, before) - owed(want.l.supplyShares, want.l));
@@ -909,6 +923,7 @@ contract RoundingTest {
             require(paid == x && wallet(a, LIQUIDATOR) == had + x, "claim rounds down to a transferable amount");
             _paidOut(a, was, mine, mine - rest, x, step_(a));
             own[a][LIQUIDATOR].claim = rest;
+            purse[a][LIQUIDATOR] += x;
             check(a, LIQUIDATOR);
             mine = rest;
             was = look(a);
@@ -935,6 +950,7 @@ contract RoundingTest {
         (uint256 paid,) = core.withdrawLiquidationClaim(a, mine, 1, LIQUIDATOR, block.timestamp);
         require(paid == step_(a) && wallet(a, LIQUIDATOR) == had + paid, "the last unit was not paid");
         own[a][LIQUIDATOR].claim = 0;
+        purse[a][LIQUIDATOR] += paid;
         check(a, LIQUIDATOR);
         _paidOut(a, was, mine, mine, paid, step_(a));
     }
@@ -947,6 +963,7 @@ contract RoundingTest {
             Pool memory p = look(a);
             unchanged(a, config(a));
             uint256 deposits; uint256 debts;
+            check(a, TREASURY);
             for (uint256 j; j < 6; ++j) {
                 address who = j < 4 ? people[j] : j == 4 ? LIQUIDATOR : visitor;
                 check(a, who);
