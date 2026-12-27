@@ -498,7 +498,7 @@ contract RoundingTest {
             same(was.l, saves(a).l);
             for (uint256 j; j < 3; ++j) {
                 unchanged(assets[j], assets[j] == a ? next : config(assets[j]));
-                if (assets[j] != a) same(all[j], look(assets[j]).l); // interest up to now, as before
+                same(all[j], look(assets[j]).l); // interest up to now, as before
             }
         }
         if (different) done(share ? Did.ChangeReserveShare : Did.ChangeRate, a);
