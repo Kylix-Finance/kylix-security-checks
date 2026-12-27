@@ -52,6 +52,8 @@ interface Kylix {
     function activatePool(address) external;
     function setReserveFactor(address, uint32) external;
     function setRateModel(address, Curve calldata) external;
+    function protectedSeedStatus(address) external view returns (uint256 required);
+    function unpricedDustRaw(address) external view returns (uint256);
     function getPool(address) external view returns (Identity memory, Config memory, Limits memory, Ledger memory, bool);
     function projectPool(address) external view returns (Projection memory);
     function getPosition(address, address) external view returns (Position memory);

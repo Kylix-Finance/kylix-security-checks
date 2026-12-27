@@ -3,11 +3,14 @@
 // Sends nothing to Hub, and needs no key or wallet.
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const here = fileURLToPath(new URL('.', import.meta.url)), rpc = process.env.HUB_ETH_RPC || 'https://eth-rpc.polkadot.io'
+const here = fileURLToPath(new URL('.', import.meta.url))
+// The test files are read once, so every run uses the same ones.
+const FIXTURE = Object.fromEntries(['foundry.toml', 'test/Kylix.sol', 'test/Rounding.t.sol'].map(file => [file, readFileSync(join(here, file))]))
+const rpc = process.env.HUB_ETH_RPC || 'https://eth-rpc.polkadot.io'
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const stop = message => { console.error(`FAILED: ${message}`); process.exit(1) }
 
@@ -136,8 +139,8 @@ if ((await call('eth_getBlockByNumber', [block, false])).hash !== hash) stop('th
 const inNewFolder = (code, work) => {
   const folder = mkdtempSync(join(here, 'run-'))
   try {
-    for (const item of ['foundry.toml', 'test']) cpSync(join(here, item), join(folder, item), { recursive: true })
-    mkdirSync(join(folder, 'code'))
+    for (const item of ['test', 'code']) mkdirSync(join(folder, item))
+    for (const [file, bytes] of Object.entries(FIXTURE)) writeFileSync(join(folder, file), bytes)
     for (const [name, hex] of Object.entries(code)) writeFileSync(join(folder, 'code', `${name}.hex`), hex)
     return work(folder)
   } finally { rmSync(folder, { recursive: true, force: true }) }
