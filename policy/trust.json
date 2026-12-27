@@ -5,7 +5,7 @@
     { "account": "14TZ3jEydX9CBPKH54kE26GF82y3nXnx9umB1N14sjdwKNxi", "fromBlock": 24882357, "untilBlock": null }
   ],
   "workflow": { "repository": "Kylix-Finance/kylix-security-checks", "path": "Kylix-Finance/kylix-security-checks/.github/workflows/assess-hub.yml" },
-  "checkpoint": null,
+  "checkpoint": { "sequence": 2, "digest": "d4378f018ea130e93359390f42893fbc0957f545c0bd53e94e156cd7bfd1327b" },
   "confirmedReviews": [],
   "maxHeadAgeSeconds": 180,
   "maxAssessmentAgeDays": 30

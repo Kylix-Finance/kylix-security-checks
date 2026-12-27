@@ -13,7 +13,7 @@
 ## What is not proven yet
 
 - **No control is marked as passed.** The six scenarios are models and cover only 4 of the 24 controls: SEC-01, SEC-02, SEC-20 and SEC-24. Each control also needs evidence from the contracts, from operators or from finalized Hub blocks, which is not included yet.
-- **The first report is being prepared.** The publisher signed its scope on 27 December 2026, in Hub block 24,921,908. The `Assess Hub` workflow is approved in `policy/trust.json`. Its run of 26 December, named `HUB-R9999`, was a trial and not an official report. The first run for `HUB-R0001`, 52032540189, was not published, because the report did not state its limits clearly enough. GitHub removes its files after a time. A Hub record stays "unknown" until its receipt is available, final and checkable.
+- **There is one official report, `HUB-R0001`.** The publisher signed its scope in Hub block 24,921,908 and the report in block 24,922,697, both on 27 December 2026. It comes from run 52034820887. The `Assess Hub` workflow is approved in `policy/trust.json`. Its run of 26 December, named `HUB-R9999`, was a trial and not an official report. Two earlier runs for `HUB-R0001`, 52032540189 and 52033700726, were not published, because the report did not state its limits clearly enough. Their case results were the same. GitHub removes their files after a time. A Hub record stays "unknown" until its receipt is available, final and checkable.
 
 ## Run the tests
 

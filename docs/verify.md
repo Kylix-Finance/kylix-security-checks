@@ -41,7 +41,7 @@ bash test/clean-machine.sh
 
 It downloads this repository again into an empty folder without an account and runs the tests. Then it makes a trial report, compares it with Hub, changes one result and requires the verifier to refuse it. The [Clean machine](https://github.com/Kylix-Finance/kylix-security-checks/actions/workflows/clean-machine.yml) workflow runs the same script on a new GitHub server after every change. Reading its log needs a free GitHub account, and GitHub deletes old logs.
 
-It does not check an official report, an attestation or a Hub record. Once an official report exists, `bash test/official-report.sh REPORT_ID` downloads and checks it, with its attestation, both Hub records and its history. It needs GitHub's `gh` tool, but no login. Set `HUB_ETH_RPC` to use your own Hub connection.
+It does not check an official report, an attestation or a Hub record. `bash test/official-report.sh HUB-R0001` downloads the first official report and checks it, with its attestation, both Hub records and its history. It needs GitHub's `gh` tool, but no login. Set `HUB_ETH_RPC` to use your own Hub connection.
 
 ## What you still trust
 
