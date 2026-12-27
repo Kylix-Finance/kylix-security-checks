@@ -16,7 +16,8 @@ Before you deposit, you should know how you could lose money, and you should not
 | Has a person outside Kylix checked this? | **No such check has been published** |
 | Is this an audit? | **No.** Kylix chose, wrote and runs these checks |
 | Does this prove that Kylix is safe? | **No.** You can lose money in any lending app |
-| What can I use now? | Six calculated examples of what could go wrong. They cannot tell you whether your own deposit is safe |
+| What was added after that report? | **[A test of how Kylix rounds amounts](proofs/sec-09/README.md)**, one of the 24 checks. It runs the contract code that is on Polkadot Hub, with invented accounts and amounts, and it passed on 27 December 2026. It is not part of the signed report, and it says nothing about other risks |
+| What can I use now? | Six calculated examples of what could go wrong, and the rounding test. They cannot tell you whether your own deposit is safe |
 
 ## What could happen to my money?
 
@@ -51,7 +52,9 @@ npm run examples
 
 Your computer calculates the six examples again and tells you whether the numbers match the ones we recorded. If one is different, please [tell us](SECURITY.md).
 
-Kylix also runs [all public checks on a new GitHub computer](https://github.com/Kylix-Finance/kylix-security-checks/actions/workflows/clean-machine.yml) each time this repository is updated.
+To repeat the rounding test, run `npm run sec-09`. It takes about six minutes, plus the first download of its test tools. On Windows, macOS or an ARM computer, install [Foundry](https://getfoundry.sh) first. [What it checks, and what it does not](proofs/sec-09/README.md).
+
+Kylix also runs [the automatic tests of this repository on a new GitHub computer](https://github.com/Kylix-Finance/kylix-security-checks/actions/workflows/clean-machine.yml) each time this repository is updated. The rounding test is not part of that run.
 
 ## Found a security problem?
 
