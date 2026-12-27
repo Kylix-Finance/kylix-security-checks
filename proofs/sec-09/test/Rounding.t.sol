@@ -21,7 +21,7 @@ contract RoundingTest {
     enum Did {
         Supply, Borrow, Repay, RepayAll, Withdraw, WithdrawAll, CloseDeposit, Interest, CollectReserves, AddCapital,
         Liquidate, LiquidateDust, LiquidateTerminal, AbsorbDebt, RedeemClaim, CloseClaim, SupplierLoss, SecondCollateral, SecondLoan, SameAssetClaim, OldClaimInLoss, RedeemWholeClaim, RepayCoversAll, LiquidateWholeLoan,
-        LiquidateAllCollateral, RefuseDeposit, RefuseClaim, ChangeSettings
+        LiquidateAllCollateral, RefuseDeposit, RefuseClaim, ChangeReserveShare, ChangeRate
     }
 
     event log_named_string(string key, string value);
@@ -32,6 +32,7 @@ contract RoundingTest {
     address[3] assets = [USDC, USDT, DOT];
     address[4] people = [address(0xA1), address(0xA2), address(0xA3), address(0xA4)];
     mapping(Did => mapping(address => uint256)) did;
+    mapping(Did => mapping(address => uint256)) took; // the same for liquidations, by the asset of the collateral
     uint256 nextBorrower = 0x1000000;
     uint256 random;
 
@@ -439,19 +440,23 @@ contract RoundingTest {
 
     /// Kylix saves the interest up to now with the old settings before it changes them. Here, the settings change and change back.
     function changeSettings(address a) private {
+        wait_(1 hours + draw(1 days));
         Pool memory was = look(a);
-        Kylix.Curve memory curve = config(a).rateModel;
-        if (draw(2) == 0) {
-            core.setReserveFactor(a, 200_000_000);
+        bool earned = waiting[a];
+        Kylix.Config memory normal_ = config(a);
+        Kylix.Config memory other = config(a);
+        bool share = draw(2) == 0;
+        if (share) other.reserveFactorPpb = 200_000_000;
+        else other.rateModel.y1 /= 2;
+        for (uint256 i; i < 2; ++i) {
+            Kylix.Config memory next = i == 0 ? other : normal_;
+            if (share) core.setReserveFactor(a, next.reserveFactorPpb);
+            else core.setRateModel(a, next.rateModel);
             same(was.l, saves(a).l);
-            core.setReserveFactor(a, config(a).reserveFactorPpb);
-        } else {
-            core.setRateModel(a, Kylix.Curve(curve.y0, curve.ym, curve.y1 / 2, curve.xm));
-            same(was.l, saves(a).l);
-            core.setRateModel(a, curve);
+            (, Kylix.Config memory now_,,,) = core.getPool(a);
+            require(keccak256(abi.encode(now_)) == keccak256(abi.encode(next)), "the setting did not change as asked");
         }
-        same(was.l, saves(a).l);
-        done(Did.ChangeSettings, a);
+        if (earned) done(share ? Did.ChangeReserveShare : Did.ChangeRate, a);
     }
 
     function wait_(uint256 time) private { vm.warp(vm.getBlockTimestamp() + time); }
@@ -578,6 +583,7 @@ contract RoundingTest {
         k.paid = has + k.budget - wallet(k.d, LIQUIDATOR);
         price(k.c, normal(k.c));
         done(Did.LiquidateAllCollateral, k.d);
+        ++took[Did.LiquidateAllCollateral][k.c];
         finish(k);
     }
 
@@ -642,6 +648,7 @@ contract RoundingTest {
         uint256 exact = floor(removed * push.price(k.d), 108 * one(c), 100 * one(k.d) * push.price(c));
         near(exact, got, c == DOT ? step_(DOT) : 3);
         done(whole ? Did.LiquidateWholeLoan : Did.Liquidate, k.d);
+        ++took[whole ? Did.LiquidateWholeLoan : Did.Liquidate][c];
         if (c == k.d) done(Did.SameAssetClaim, k.d);
     }
 
@@ -665,6 +672,7 @@ contract RoundingTest {
         uint256 removed = debt(mine, l) - debt(mine - enough, l);
         require((worth - 3) * 100 <= usd(k.d, removed) * 108 + 100, "the liquidator receives more than 8% extra");
         done(twoParts ? Did.LiquidateTerminal : Did.LiquidateDust, k.d);
+        ++took[twoParts ? Did.LiquidateTerminal : Did.LiquidateDust][k.c];
         for (uint256 i; i < 3; ++i) if (assets[i] == k.d && k.claims[i] != 0) done(Did.SameAssetClaim, k.d);
     }
 
@@ -762,6 +770,7 @@ contract RoundingTest {
         uint256 mine = own[a][LIQUIDATOR].claim;
         if (mine == 0) return;
         Pool memory was = look(a);
+        if (owed(mine, was.l) >= step_(a)) refuse(a, LIQUIDATOR, 1);
         // Take everything out at once, or leave exactly one transferable unit, or leave about half a unit and close it.
         uint256 kind = draw(3);
         uint256 rest = kind == 0 ? 0 : kind == 1 ? ceil(step_(a), Q, was.l.supplyIndex) : floor(step_(a), Q, was.l.supplyIndex) / 2;
@@ -860,6 +869,7 @@ contract RoundingTest {
             require(p.l.debtShares == 0 && p.l.supplyShares == 0 && p.l.cash == p.l.reserves + p.l.buffer, "money is missing at the end");
             require(p.l.reserves < step_(assets[i]), "collectable reserves stayed behind");
         }
+        totals(); // all pools again, after the last person has left
     }
 
     /// Random histories of 40 steps, each followed by everybody leaving.
@@ -897,19 +907,23 @@ contract RoundingTest {
         random = 9;
         for (uint256 i; i < 5000; ++i) this.step();
         everybodyLeaves();
-        string[28] memory names = [
+        string[29] memory names = [
             "deposit", "borrow", "repay part", "repay all", "withdraw part", "withdraw all", "close a leftover deposit", "interest",
             "collect reserves", "add capital", "liquidate", "liquidate the last collateral", "liquidate and write off", "write off a loan",
             "take out liquidated collateral", "close a leftover claim", "loss for lenders",
             "liquidate with two collaterals", "liquidate with two loans", "take collateral in the asset of the loan", "loss while an old claim waits",
             "take out a whole claim at once", "ordinary repayment that covers everything", "liquidate a whole small loan",
-            "liquidate exactly the last collateral", "refuse to close a deposit of one unit", "refuse to close liquidated collateral of one unit", "change a setting"
+            "liquidate exactly the last collateral", "refuse to close a deposit of one unit", "refuse to close liquidated collateral of one unit", "save interest and change the reserve share", "save interest and change the rate curve"
         ];
         for (uint256 i; i < names.length; ++i) {
             uint256[3] memory times;
             for (uint256 j; j < 3; ++j) times[j] = did[Did(i)][assets[j]];
             emit log_named_string(names[i], string.concat("USDC ", vm.toString(times[0]), ", USDt ", vm.toString(times[1]), ", DOT ", vm.toString(times[2])));
             require(times[0] >= 20 && times[1] >= 20 && times[2] >= 20, string.concat("this almost never happened: ", names[i]));
+        }
+        Did[5] memory kinds = [Did.Liquidate, Did.LiquidateDust, Did.LiquidateTerminal, Did.LiquidateWholeLoan, Did.LiquidateAllCollateral];
+        for (uint256 i; i < 5; ++i) for (uint256 j; j < 3; ++j) {
+            require(took[kinds[i]][assets[j]] >= 20, string.concat("this collateral was almost never used: ", names[uint256(kinds[i])]));
         }
     }
 }
