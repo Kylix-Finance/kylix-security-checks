@@ -1,1 +1,1 @@
-No second person reviewed this report. An AI model, Codex (gpt-6.2-sol), reviewed it.
+No second person reviewed this report. An AI model, Codex, reviewed it twice: gpt-6.2-sol before it was signed, and gpt-6.3-astra after it was published. The second review calculated all six examples again with the same results, found no reason to withdraw the report, and led to corrections in the text of these pages.

@@ -29,9 +29,9 @@ This replay does not run the contracts.
 ## Limits
 
 - These are models with synthetic balances. They are not losses that happened, and they do not predict how likely an event is.
-- 18,888 is the largest loss in this sample, not the largest possible loss.
+- 18,888 of 200,000 is the largest shortfall in the liquidation example, not the largest possible loss. In `HUB-SAME-ASSET-DEPEG`, lenders lose a larger percentage of their value: 90% when USDC falls to $0.10.
 - The price falls evenly over one hour. A sudden fall is not covered.
 - Interest is zero in every scenario.
-- The two price scenarios use the USDC limits read from Hub on 26 December 2026: at most 12 seconds old, 5 seconds apart, 36 seconds in the future and 0.5% different. DOT allows 2%. The model does not include that Kylix also compares a new price with the newest one it accepted before.
+- The two price scenarios use the USDC limits read from Hub on 26 December 2026: at most 12 seconds old, 5 seconds apart, 36 seconds in the future and 0.5% different. DOT allows 2%. The model leaves out one more rule: when a price is older than the newest one Kylix accepted, Kylix also takes that newest price into account. This does not limit how far a newer price can move.
 - In `HUB-SAME-ASSET-DEPEG`, `lenderValue` is in US dollars with six decimals. It counts what borrowers still owe.
 - The number of tokens a lender is owed can stay the same while their dollar value falls. `HUB-SAME-ASSET-DEPEG` shows this for USDC.
