@@ -27,6 +27,11 @@ const CODE = [
 ]
 const POOLS = { usdc: '0000053900000000000000000000000001200000', usdt: '000007c000000000000000000000000001200000', dot: '0'.repeat(40) }
 
+const TESTS = [
+  'testFuzz_everyRemainderIsSmallAndAccountedFor(uint256) (runs: 256,', 'test_everyOperationHappens()', 'test_settingsAreTheLiveOnes()',
+  'test_lendersLoseEverythingUsdc()', 'test_lendersLoseEverythingUsdt()', 'test_lendersLoseEverythingDot()',
+]
+
 // Each bug changes a few bytes of the live code: [file, position, right bytes, wrong bytes]. `caught` is how a test must notice it.
 const BUGS = [
   { bug: 'Everything that must round up rounds down', caught: 'the pool does not add up', patch: [['claims', 10381, '01', '00'], ['math', 6226, '01', '00'], ['operations', 18431, '01', '00'], ['settlement', 14955, '01', '00'], ['settlement-math', 9877, '01', '00']] },
@@ -34,7 +39,7 @@ const BUGS = [
   { bug: 'A repayment removes slightly too much debt', caught: '0x3da3bbae', patch: [['math', 6770, '17d3', '1848']] }, // Kylix itself refuses this one: MaxPayment
   { bug: 'Reserves take slightly too much interest', caught: 'reserves receive 10%, rounded down', patch: [['math', 9504, '17d3', '1848']] },
   { bug: 'A withdrawal remainder is recorded in the wrong place', caught: 'a remainder is not in the buffer', patch: [['math', 4466, '40', '20']] },
-  { bug: 'A liquidator receives slightly too much collateral', caught: "a person's own rounding is larger than allowed", patch: [['settlement-math', 11136, 'be', '8b']] },
+  { bug: 'A liquidator receives slightly too much collateral', caught: "somebody's shares are wrong", patch: [['settlement-math', 11136, 'be', '8b']] },
   { bug: 'The remainder of a loss is recorded in the wrong place', caught: 'reserves used', patch: [['math', 2493, '40', '20'], ['settlement-math', 11798, '40', '20']] },
 ]
 
@@ -89,8 +94,11 @@ const test = folder => {
 
 console.log('2. Read Kylix from Polkadot Hub')
 if (BigInt(await call('eth_chainId', [])) !== 420420419n) stop('this server is not Polkadot Hub')
-const block = (await call('eth_getBlockByNumber', ['finalized', false])).number
-const report = JSON.parse(readFileSync(new URL('../../reports/HUB-R0001/data/manifest.json', import.meta.url)))
+const { number: block, hash, timestamp } = await call('eth_getBlockByNumber', ['finalized', false])
+if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 600) stop('the last final block of this server is more than 10 minutes old. Check the clock of your computer or use another server')
+const manifest = readFileSync(new URL('../../reports/HUB-R0001/data/manifest.json', import.meta.url))
+if (sha256(manifest) !== '63968178b5ed9826a34f9e50eb3bbe2ff573d9c90cf51360ee76fc7482685c26') stop('the copy of report HUB-R0001 was changed')
+const report = JSON.parse(manifest)
 const digests = {}
 JSON.stringify(report, (_, value) => { if (value?.category === 'contract-code') digests[value.component] = value.value; return value })
 const files = {}
@@ -101,17 +109,19 @@ for (const [name, component, address] of CODE) {
 const [core, implementation] = [CODE[0][2], CODE[1][2]]
 const current = await call('eth_getStorageAt', [core, '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc', block])
 if (!current.endsWith(implementation.slice(2))) stop('Kylix now uses a newer version. This proof is for the older one')
+const router = await call('eth_call', [{ to: core, data: '0x55a29e91' }, block])
+if (`0x${router.slice(-40)}` !== CODE.find(([name]) => name === 'router')[2]) stop('Kylix now uses another price router. This proof is for the older one')
 for (const [name, asset] of Object.entries(POOLS)) files[`pool-${name}`] = await call('eth_call', [{ to: core, data: `0xbbe4f6db${asset.padStart(64, '0')}` }, block])
+if ((await call('eth_getBlockByNumber', [block, false])).hash !== hash) stop('the server changed its answer for the same block. Start again')
 rmSync(join(here, 'code'), { recursive: true, force: true })
 mkdirSync(join(here, 'code'))
 for (const [name, hex] of Object.entries(files)) writeFileSync(join(here, 'code', `${name}.hex`), hex)
 console.log(`   ${CODE.length} contracts at block ${Number(block)}. Their code is the code in report HUB-R0001`)
 
-console.log('3. Run the tests on that code. This takes about a minute')
+console.log('3. Run the tests on that code. This takes up to three minutes')
 const live = test(here)
 if (!live.ok) { console.log(live.output); stop('a test failed on the live code') }
-const passed = live.output.match(/^\[PASS\].*$/gm) ?? []
-if (passed.length !== 3 || !/runs: 256,/.test(live.output)) stop('not every test ran')
+for (const name of TESTS) if (!live.output.includes(`[PASS] ${name}`)) stop(`this test did not run: ${name}`)
 console.log(live.output.split('\n').filter(line => /^\[PASS\]|USDC \d/.test(line)).map(line => `   ${line.trim()}`).join('\n'))
 
 console.log('4. Put one rounding bug at a time into a copy. The tests must notice each one')
@@ -131,4 +141,4 @@ for (const { bug, caught, patch } of BUGS) {
     console.log(`   noticed: ${bug}`)
   } finally { rmSync(copy, { recursive: true, force: true }) }
 }
-console.log(`PASSED: 3 tests on the live code, and ${BUGS.length} of ${BUGS.length} bugs noticed`)
+console.log(`PASSED: ${TESTS.length} tests on the live code, and ${BUGS.length} of ${BUGS.length} bugs noticed`)
