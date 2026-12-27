@@ -1,0 +1,19 @@
+[profile.default]
+src = "test"
+test = "test"
+out = "out"
+cache_path = "cache"
+libs = []
+auto_detect_remappings = false
+evm_version = "paris"
+optimizer = true
+optimizer_runs = 1
+via_ir = true
+bytecode_hash = "none"
+cbor_metadata = false
+gas_limit = "18446744073709551615"
+fs_permissions = [{ access = "read", path = "./code" }]
+
+[profile.default.fuzz]
+runs = 256
+seed = "0x5ec09"

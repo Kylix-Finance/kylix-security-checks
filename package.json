@@ -11,7 +11,8 @@
     "test": "node --test test/*.test.mjs",
     "build": "node src/build-catalog.mjs",
     "examples": "node src/examples.mjs",
-    "replay": "node src/replay.mjs --catalog catalog/hub.json"
+    "replay": "node src/replay.mjs --catalog catalog/hub.json",
+    "sec-09": "node proofs/sec-09/run.mjs"
   },
   "dependencies": {
     "@noble/hashes": "1.8.2",
