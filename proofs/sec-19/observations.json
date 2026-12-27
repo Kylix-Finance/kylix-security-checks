@@ -1,14 +1,14 @@
 {
   "date": "2026-12-27",
-  "browser": "6c77f7ba8c68d47cdaaf461fb1df199074d0a2a8921b4b7634df8c65cbae152c",
-  "revision": "1c7f53b5db34b7d485890a642e58cb87a7d15552",
-  "serviceActive": "2026-12-26T15:21:42Z",
-  "afterReleaseCheck": "2026-12-26T15:21:46Z",
+  "browser": "cb94b9b0b0d3ec155a7429eaf837e488411057bcd0a0c8a8158c4e6022c7dadb",
+  "revision": "bf2669406db5a14ba61e43ae6c2a1b755cf12b62",
+  "serviceActive": "2026-12-27T19:18:47Z",
+  "afterReleaseCheck": "2026-12-27T22:07:06Z",
   "releaseCheck": "passed",
   "cases": [
     {
       "scenario": "offline",
-      "restoredMs": 5316,
+      "restoredMs": 5313,
       "initialWalletEnabled": false,
       "initialSnapshots": 0,
       "afterBlock": 24458994,
@@ -17,7 +17,7 @@
     },
     {
       "scenario": "runtime-offline",
-      "restoredMs": 5309,
+      "restoredMs": 5312,
       "initialWalletEnabled": false,
       "initialSnapshots": 0,
       "afterBlock": 24458994,
@@ -26,7 +26,7 @@
     },
     {
       "scenario": "manifest-offline",
-      "restoredMs": 5307,
+      "restoredMs": 5308,
       "initialWalletEnabled": false,
       "initialSnapshots": 0,
       "afterBlock": 24458994,
@@ -35,7 +35,7 @@
     },
     {
       "scenario": "manifest-throttled",
-      "restoredMs": 15354,
+      "restoredMs": 15346,
       "initialWalletEnabled": false,
       "initialSnapshots": 0,
       "afterBlock": 24458994,
@@ -45,8 +45,8 @@
   ],
   "throttleReadsMs": [
     0,
-    211,
-    212,
-    15028
+    187,
+    188,
+    15025
   ]
 }

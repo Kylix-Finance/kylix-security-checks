@@ -4,7 +4,7 @@
 | --- | --- |
 | `catalog/hub.json` | Lists 24 security controls for Kylix on Polkadot Hub, and the cases that test them |
 | `cases/hub/`, `src/replay.mjs` | Six synthetic scenarios, replayed without network access or keys. `src/examples.mjs` prints them for people |
-| `src/assess.mjs` | Runs the scenarios, reads 45 contract values at one finalized Hub block and writes a report |
+| `src/assess.mjs` | Runs the six scenarios and functional checks, then compares the starting and ending release measurements |
 | `src/verify.mjs` | Checks a report without trusting the Kylix website. [What you still trust](verify.md#what-you-still-trust) |
 | `src/anchor.mjs`, `src/receipt.mjs` | Prepares and checks the records on Hub. Never signs |
 | `src/archive.mjs`, `src/history.mjs` | Keeps the reports added to it, including failed and withdrawn ones, and records cancelled campaigns |
@@ -14,8 +14,18 @@
 
 ## What is not proven yet
 
-- **No control is marked as passed.** The six scenarios are models and cover only 4 of the 24 controls: SEC-01, SEC-02, SEC-20 and SEC-24. Each control also needs evidence from the contracts, from operators or from finalized Hub blocks, which is not included yet.
+- **The first report marks no control as passed.** The six scenarios are models and cover only 4 of the 24 controls: SEC-01, SEC-02, SEC-20 and SEC-24. Each control also needs evidence from the contracts, from operators or from finalized Hub blocks, which is not included yet.
 - **There is one official report, `HUB-R0001`.** The publisher signed its scope in Hub block 24,921,908 and the report in block 24,922,697, both on 27 December 2026. It comes from run 52034820887. The `Assess Hub` workflow is approved in `policy/trust.json`. Its run of 26 December, named `HUB-R9999`, was a trial and not an official report. Two earlier runs for `HUB-R0001`, 52032540189 and 52033700726, were not published, because the report did not state its limits clearly enough. Their case results were the same. GitHub removes their files after a time. A Hub record stays "unknown" until its receipt is available, final and checkable.
+
+## Second campaign
+
+HUB-CHECK-2 has 24 controls and 25 cases. It reuses six models and runs 13 public check scripts plus a separate two-provider comparison. Together these supply 18 observations. A command can supply two different cases, such as a local test of a withdrawal with debt and a finalized USDC withdrawal without debt. A further case tracks recovery across services and remains pending. The four isolated browser measurements only address one part of SEC-19.
+
+- A model counts toward a control only if the control requires a model. The two price-related models still illustrate SEC-01 and SEC-24. Neither earns credit there. The first signed report retains its original counting rule.
+- A control with a failed case fails. Otherwise it stays pending until evidence of a required kind is checked. It passes within the examples only if every required kind is present and all cases pass. Other supported controls are partial.
+- The six calculations still run offline. The additional commands run from a fixed local list. The scope binds the comparison code, public proof scripts, dependency lock, policy, workflow and records through `evidence/suite.json`. The workflow reads current Hub code and uses the existing local examples. Historical state comes from one Ethereum endpoint. Two native providers check transaction inclusion. Assets and market conditions in the local examples can differ from those available on Hub.
+- The new verifier repeats the commands and compares the observations to their individual files. It credits the additional evidence only when the manifest is intact and GitHub confirms its provenance. A download failure or an incomplete run cannot produce a passing assessment. The operator records remain team observations, including the comparison of the active server to the reviewed build.
+- The assessment compares 45 chain measurements at two finalized blocks. It records the browser digest separately. It cannot rule out temporary changes between reads. Review a report again after a release, changed limits, a configuration change or an incident.
 
 ## Run the tests
 
@@ -25,7 +35,9 @@ npm test
 node src/replay.mjs --catalog catalog/hub.json
 ```
 
-The replay prints each result and a digest of all results. It exits with 0 when every scenario matches its expectation and 1 when one does not. The digest contains no time, so two runs of the same revision print the same value.
+To repeat the additional public checks on Linux x64, run `node src/repeat-proofs.mjs`. This requires network access and can take several minutes. See [verification](verify.md) for the tools it runs.
+
+The model replay prints each result and a digest of all results. It exits with 0 when every scenario matches its expectation and 1 when one does not. The digest contains no time, so two runs of the same revision print the same value.
 
 After changing a scenario or `catalog/source.json`, run `npm run build` to rebuild `catalog/hub.json`.
 

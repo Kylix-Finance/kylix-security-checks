@@ -10,7 +10,7 @@ permissions: {}
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 150
     steps:
       # The script comes from the same public revision that it checks.
       - name: Download the script

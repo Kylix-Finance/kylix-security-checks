@@ -25,7 +25,7 @@ The check looks up the two successful transactions in the recorded blocks below 
 
 ## What did the wallet software prepare?
 
-The command also checks [eight recorded unsigned plans](plans.json) from the Rust lending planner at the [observed app revision](../sec-22/README.md). Each requests a deposit of 0.1 USDC or USDt with standard settings. The starting allowances were 0, 0.04, 0.1 and 0.15 tokens.
+The command also checks [eight recorded unsigned plans](plans.json) from the Rust lending planner at the [earlier app revision `1c7f53b5`](../sec-22/record.json). Each requests a deposit of 0.1 USDC or USDt with standard settings. The starting allowances were 0, 0.04, 0.1 and 0.15 tokens.
 
 - With too little allowance, the next step must approve the lending contract for 0.1 tokens. The approval replaces the existing allowance. The USDC example starting at zero must match the real approval's token and call data.
 - With enough allowance, the next step must supply the right asset and amount without another approval. The check covers those two supply arguments only.

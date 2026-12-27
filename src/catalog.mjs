@@ -113,8 +113,12 @@ export function validateCoverage(catalog, report, trusted = null) {
     const states = own.map(c => stateOf.get(c.id).state)
     const kinds = new Set(own.filter(counts).map(c => c.evidenceKind))
     const missingEvidence = control.requiredEvidence.filter(k => !kinds.has(k))
+    // Preserve the signed first campaign. Later campaigns only credit evidence of a required kind.
+    const pending = catalog.campaignId === 'HUB-CHECK-1'
+      ? states.every(s => s === 'pending')
+      : missingEvidence.length === control.requiredEvidence.length
     const state = states.includes('failed') ? 'failed'
-      : states.every(s => s === 'pending') ? 'pending'
+      : pending ? 'pending'
         : states.every(s => s === 'passed') && !missingEvidence.length ? 'passed' : 'partial'
     return { id: control.id, state, cases: own.map(c => c.id), missingEvidence, withheld: own.some(c => stateOf.get(c.id).disclosure === 'withheld' || c.reproducibility !== 'public') }
   })

@@ -13,7 +13,7 @@ node src/verify.mjs --release REPORT_FOLDER \
 
 | Exit code | Meaning |
 | --- | --- |
-| 0 | Everything you asked for is proven |
+| 0 | The requested verification dimensions matched. Check the separate case outcomes and limits. |
 | 1 | Something contradicts the report |
 | 2 | Evidence is missing or could not be read |
 
@@ -25,13 +25,19 @@ Each check is separate, and there is no overall score.
 | `provenance` | Did the approved public workflow produce the report? It covers the attempts inside that run. It cannot show that no other run was started |
 | `scope`, `release`, `order` | Did the approved publisher record the scope on Hub no later than the start block of the assessment, and the report in a block after its end block? |
 | `reproducibility` | Do the public cases give the same numbers on your computer? |
-| `code`, `configuration` | Do the contract code and settings that the report read from Hub still have the same values? The replayed cases are models and do not run these contracts |
+| `code`, `configuration` | Do the contract code and settings that the report read from Hub still have the same values? The second campaign also compares the browser file when replay is enabled |
 | `freshness` | Is the assessment still within its validity period? |
 | `history` | Is this report in the archive, current and not withdrawn, compared with a checkpoint from another place? |
 
 To check only some of them, add `--require integrity,reproducibility`. Add `--json` for a full machine-readable answer.
 
 **A genuine report can contain failed checks.** Read the case results too.
+
+## Repeating the second campaign
+
+On Linux x64 use Node 22.22.3, npm, tar and the GitHub CLI. With `--replay`, the second campaign runs the reviewed scripts from your local checkout, including local contract examples. On first use the tools download Foundry and Solidity and compare the downloaded bytes with the digests in the repository. See [the setup instructions](../proofs/sec-09/README.md) for other platforms. Allow several minutes. No wallet is used.
+
+The verifier only accepts the catalog in this checkout for the second campaign. It never runs a command from the downloaded report. The public scripts use their own fixed RPCs and the public app even if you supply a different RPC for the release comparison. To repeat the six offline calculations alone, run `npm run replay`. The first report can still be replayed from the copy in `reports/HUB-R0001/data`. When checking a historical release, use its original checkpoint and verifier revision. A newer checkpoint should refuse a history that ends too early.
 
 ## Repeat our clean-machine check
 
@@ -45,8 +51,8 @@ It does not check an official report, an attestation or a Hub record. `bash test
 
 ## What you still trust
 
-- Evidence other than a replayed model earns no credit yet. No check for it exists in this version.
-- The Hub answers come from the RPC you choose. The tool checks the publisher's signature and the block header, but it does not check Polkadot consensus or prove that the transaction is inside that block. Run your own node to remove this trust.
+- For the second campaign, observations beyond the models require an intact report, GitHub provenance and repeated proof commands. The verifier repeats the comparison with operator records. It cannot confirm the original operator measurement independently. A changed live build may prevent repeating a historical comparison.
+- Receipt and deployment comparisons use the RPCs you choose. The second campaign also relies on fixed public RPCs for its functional checks. The tool checks the publisher's signature and the block header, but it does not check Polkadot consensus or prove that the transaction is inside that block. A node you operate can supply the receipt and deployment comparisons.
 - `policy/trust.json` names the approved publisher and the approved workflow. Get it from more than one place. It must never come from the report folder.
 - `provenance` uses GitHub's `gh` tool and trusts GitHub's signing service.
 - Someone who controls every Kylix channel could hide a whole campaign. Compare the history with a checkpoint that someone else keeps.

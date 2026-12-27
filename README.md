@@ -31,6 +31,10 @@ Before you deposit, you should know how you could lose money, and you should not
 | Can I repay during a pause? | [Compare a risk pause with a full halt and check two Hub recovery transactions](proofs/sec-24/README.md). |
 | What can I use now? | Six calculated examples, tests of rounding, deposits and withdrawals, two USDC checks, a browser build comparison and recovery observations. They cannot tell you whether your own deposit is safe |
 
+## What the next report will check
+
+The [second campaign](docs/technical.md#second-campaign) brings 13 separately published checks into the reporting process. For example, you can compare a real USDC deposit with local deposit examples for three assets. The current scope keeps all 24 questions and their original evidence requirements. A result only covers the examples actually checked. No human audited the code.
+
 ## What could happen to my money?
 
 **These are calculations with invented amounts, not promises.** They did not happen, they do not test the live app, and they do not say how likely an event is. Real losses could be larger.
@@ -66,7 +70,7 @@ Your computer calculates the six examples again and tells you whether the number
 
 To repeat the rounding test, run `npm run sec-09`. It takes about six minutes, plus the first download of its test tools. On Windows, macOS or an ARM computer, install [Foundry](https://getfoundry.sh) first. [What it checks, and what it does not](proofs/sec-09/README.md).
 
-Kylix also runs [the automatic tests of this repository on a new GitHub computer](https://github.com/Kylix-Finance/kylix-security-checks/actions/workflows/clean-machine.yml) each time this repository is updated. The rounding test is not part of that run.
+Kylix also runs [the automatic tests of this repository on a new GitHub computer](https://github.com/Kylix-Finance/kylix-security-checks/actions/workflows/clean-machine.yml) each time this repository is updated. The second campaign includes the rounding test in that run.
 
 ## Found a security problem?
 

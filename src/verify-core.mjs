@@ -20,7 +20,7 @@ export async function verifyEvidence(manifestBytes, policy, adapters = {}) {
     try { return { value: await adapters[name](...args) } } catch (error) { return { missing: error.message } }
   }
 
-  let manifest, catalog, attempts
+  let manifest, catalog, attempts, recorded, report
   try {
     if (manifestBytes.length > MAX_MANIFEST) throw new Error('The manifest is too large')
     manifest = checkManifest(parseStrict(manifestBytes), policy.maxAssessmentAgeDays)
@@ -51,9 +51,11 @@ export async function verifyEvidence(manifestBytes, policy, adapters = {}) {
       const catalogBytes = files.get('catalog.json'), results = files.get('results.json')
       for (const path of ['catalog.json', 'results.json']) if (!manifest.files.some(f => f.path === path)) throw new Error(`${path} is not listed`)
       if (catalogBytes && results) {
-        const { scope, report } = checkReport(manifest, catalogBytes, results)
-        const recorded = { catalogDigest: manifest.catalogDigest, attempts: manifest.attempts.count, attemptsDigest: manifest.attempts.digest, verified: [] }
-        for (const a of attested ? report.attempts : []) if (a.evidenceKind !== 'model' && (await from('evidence', a, files)).value === true) recorded.verified.push(a.attemptId)
+        const checked = checkReport(manifest, catalogBytes, results)
+        const scope = checked.scope
+        report = checked.report
+        recorded = { catalogDigest: manifest.catalogDigest, attempts: manifest.attempts.count, attemptsDigest: manifest.attempts.digest, verified: [] }
+        for (const a of attested && scope.campaignId !== 'HUB-CHECK-2' ? report.attempts : []) if (a.evidenceKind !== 'model' && (await from('evidence', a, files)).value === true) recorded.verified.push(a.attemptId)
         result.coverage = validateCoverage(scope, report, attested ? recorded : null)
         catalog = scope
         attempts = report.attempts
@@ -77,14 +79,25 @@ export async function verifyEvidence(manifestBytes, policy, adapters = {}) {
 
   if (catalog) {
     const replayed = await from('replay', catalog, attempts)
-    if (replayed.value === true) dimensions.reproducibility = match('local replay of the public cases')
+    if (replayed.value === true && catalog.campaignId === 'HUB-CHECK-2') {
+      const repeated = await from('proofs', catalog, attempts, files)
+      if (Array.isArray(repeated.value)) {
+        dimensions.reproducibility = match('replayed models and repeated public proof commands')
+        if (attested && dimensions.integrity.status === 'match') {
+          recorded.verified = repeated.value
+          result.coverage = validateCoverage(catalog, report, recorded)
+        }
+      } else dimensions.reproducibility = repeated.value === null
+        ? mismatch('public proofs', 'The repeated observations differ from the report')
+        : unknown('public proofs', repeated.missing ?? 'Not repeated')
+    } else if (replayed.value === true) dimensions.reproducibility = match('local replay of the public cases')
     else if (replayed.value === false) dimensions.reproducibility = mismatch('local replay of the public cases', 'A replayed result differs from the report')
     else dimensions.reproducibility = unknown('local replay of the public cases', replayed.missing ?? 'Not replayed')
   }
 
   const clock = await from('now')
   const now = Number.isFinite(clock.value) ? clock.value : null
-  const live = await from('deployment')
+  const live = await from('deployment', catalog?.campaignId)
   const headAge = now !== null && live.value ? now - live.value.observedAt : null
   const stale = !Number.isFinite(headAge) || headAge > policy.maxHeadAgeSeconds || headAge < -60
   if (catalog && live.value && !stale) {
