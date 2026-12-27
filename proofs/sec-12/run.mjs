@@ -1,3 +1,4 @@
+import { checkPlans } from './plans.mjs'
 import { strict as assert } from 'node:assert'
 import { usdc, core, amount, approval, supply, hex, word, reader, checkCode, urls } from '../hub-usdc.mjs'
 
@@ -80,6 +81,7 @@ function verify({ actions, allowances, balances }) {
 
 const evidence = await observe(urls[0])
 verify(evidence)
+checkPlans(evidence.actions[0].transaction)
 if (urls.length === 2) {
   const other = await observe(urls[1])
   verify(other)
@@ -102,4 +104,4 @@ for (const [reason, change] of changes) {
   assert.throws(() => verify(copy), error => error.code === 'ERR_ASSERTION' && error.message.split('\n')[0] === reason)
 }
 console.log('USDC allowance in raw units:', evidence.allowances.join(' -> '))
-console.log('PASSED: historical SEC-12 observation only,', urls.length, 'RPC endpoint(s),', changes.length, 'altered copies rejected')
+console.log('PASSED: historical SEC-12 observation and recorded plans,', urls.length, 'RPC endpoint(s),', changes.length, 'altered Hub copies rejected')
