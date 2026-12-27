@@ -15,6 +15,7 @@
     "sec-03": "node proofs/sec-03/run.mjs",
     "sec-04": "node proofs/sec-04/run.mjs",
     "sec-05": "node proofs/sec-05/run.mjs",
+    "sec-06": "node proofs/sec-06/run.mjs",
     "sec-10": "node proofs/sec-10/run.mjs",
     "sec-11": "node proofs/sec-11/run.mjs",
     "sec-12": "node proofs/sec-12/run.mjs",
