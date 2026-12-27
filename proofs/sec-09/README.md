@@ -27,13 +27,13 @@ If Kylix installs a newer version, the command stops and says so. The proof is o
 
 ## What is checked
 
-The test calculates every expected amount and share itself, and keeps its own record of who owns what. The fixed history fails unless each action below happens at least 20 times for USDC, for USDt and for DOT.
+The test calculates every expected amount and share itself, and keeps its own record of who owns what. The fixed history fails unless each action below happens at least 20 times for USDC, for USDt and for DOT. Each kind of liquidation happens that often with each asset as the loan, and with each asset as the collateral.
 
 | Action | What must be true |
 | --- | --- |
 | Deposit, borrow, withdraw a chosen amount | Rounding costs at most 0.000001 USDC or USDt, or 0.000000000000000001 DOT |
 | Repay, withdraw everything, take out liquidated collateral, close a leftover | Rounding costs at most one transferable unit: 0.000001 USDC or USDt, or 0.0000000001 DOT. A repayment is the smallest amount that Hub can transfer for that debt |
-| Interest | The number that all loans grow with follows from the yearly rate that Kylix chose and the time that passed. It may differ from the calculation by 2 parts in 10^18 plus two of its smallest steps. The interest charged goes completely to lenders, reserves and the rounding buffer. Reserves get 10%, rounded down |
+| Interest | The number that all loans grow with follows from the yearly rate that Kylix chose and the time that passed. Each time interest is added, it may differ from the calculation by 2 parts in 10^18 plus two of its smallest steps. The test does not limit how these tiny differences add up over many times. The interest charged goes completely to lenders, reserves and the rounding buffer. Reserves get 10%, rounded down |
 | Reserves and added capital | The amount that moves is exact |
 | Liquidation of a part | The liquidator pays the value of the debt shares they remove, rounded up to a transferable amount. The collateral is calculated from the fall in the borrower's rounded debt, which can be one unit less than the payment. They receive exactly the calculated collateral, never more than 108% of the value of that fall. Compared with that value in whole smallest units, rounding takes at most 0.000003 USDC or USDt, or 0.0000000001 DOT |
 | Liquidation of exactly the last collateral | The same payment and collateral rules. In the same call, the rest of the loan becomes a loss |
