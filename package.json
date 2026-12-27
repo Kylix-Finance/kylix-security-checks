@@ -14,6 +14,7 @@
     "replay": "node src/replay.mjs --catalog catalog/hub.json",
     "sec-04": "node proofs/sec-04/run.mjs",
     "sec-05": "node proofs/sec-05/run.mjs",
+    "sec-10": "node proofs/sec-10/run.mjs",
     "sec-12": "node proofs/sec-12/run.mjs",
     "sec-19": "node proofs/sec-19/run.mjs",
     "sec-21": "node proofs/sec-21/run.mjs",

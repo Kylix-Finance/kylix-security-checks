@@ -130,4 +130,4 @@ const inNewFolder = (code, work, extra = {}) => {
 }
 console.log(`   ${CODE.length} contracts at block ${Number(block)}, ${hash}\n   Their code is the code in report HUB-R0001`)
 
-export { files, here, inNewFolder, stop, test }
+export { block, hash, files, here, inNewFolder, stop, test }
