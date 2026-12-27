@@ -20,6 +20,7 @@
     "sec-21": "node proofs/sec-21/run.mjs",
     "sec-21:providers": "node proofs/sec-21/providers.mjs",
     "sec-22": "node proofs/sec-22/run.mjs",
+    "sec-24": "node proofs/sec-24/run.mjs",
     "sec-09": "node proofs/sec-09/run.mjs"
   },
   "dependencies": {

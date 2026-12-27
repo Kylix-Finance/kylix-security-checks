@@ -111,3 +111,4 @@ export async function resumed(read, previous, at) {
   assert.equal(await pause(read, previous), '0x' + word(1), 'risk paused')
   assert.equal(await pause(read, at), '0x' + word(0), 'normal')
 }
+export { pause }
