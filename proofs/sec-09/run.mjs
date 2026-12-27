@@ -118,7 +118,11 @@ const current = await call('eth_getStorageAt', [core, '0x360894a13ba1a3210667c82
 if (!current.endsWith(implementation.slice(2))) stop('Kylix now uses a newer version. This proof is for the older one')
 const router = await call('eth_call', [{ to: core, data: '0x55a29e91' }, block])
 if (`0x${router.slice(-40)}` !== CODE.find(([name]) => name === 'router')[2]) stop('Kylix now uses another price router. This proof is for the older one')
-for (const [name, asset] of Object.entries(POOLS)) files[`pool-${name}`] = await call('eth_call', [{ to: core, data: `0xbbe4f6db${asset.padStart(64, '0')}` }, block])
+for (const [name, asset] of Object.entries(POOLS)) {
+  for (const [file, selector] of [['pool', '0xbbe4f6db'], ['seed', '0xb20d46bf'], ['dust', '0x1d0855e4']]) {
+    files[`${file}-${name}`] = await call('eth_call', [{ to: core, data: `${selector}${asset.padStart(64, '0')}` }, block])
+  }
+}
 if ((await call('eth_getBlockByNumber', [block, false])).hash !== hash) stop('the server changed its answer for the same block. Start again')
 
 // Every run and every bug gets a new folder, with the files that were checked above.
