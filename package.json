@@ -13,6 +13,7 @@
     "examples": "node src/examples.mjs",
     "replay": "node src/replay.mjs --catalog catalog/hub.json",
     "sec-12": "node proofs/sec-12/run.mjs",
+    "sec-21": "node proofs/sec-21/run.mjs",
     "sec-09": "node proofs/sec-09/run.mjs"
   },
   "dependencies": {

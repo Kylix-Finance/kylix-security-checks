@@ -18,7 +18,8 @@ Before you deposit, you should know how you could lose money, and you should not
 | Does this prove that Kylix is safe? | **No.** You can lose money in any lending app |
 | What was added after that report? | **[A test of how Kylix rounds amounts](proofs/sec-09/README.md)**, one of the 24 checks. It runs the contract code that is on Polkadot Hub, with invented accounts and amounts, and it passed on 27 December 2026. It is not part of the signed report, and it says nothing about other risks |
 | What happened to one USDC approval? | [The allowance fell to zero after one deposit](proofs/sec-12/README.md). This is partial evidence for SEC-12, outside the signed report. |
-| What can I use now? | Six calculated examples, the rounding test and the USDC allowance check. They cannot tell you whether your own deposit is safe |
+| Did the token transfers match the records? | [One USDC deposit and withdrawal matched the cash and share records](proofs/sec-21/README.md). This is partial evidence for SEC-21, outside the signed report. |
+| What can I use now? | Six calculated examples, the rounding test and two USDC checks. They cannot tell you whether your own deposit is safe |
 
 ## What could happen to my money?
 
