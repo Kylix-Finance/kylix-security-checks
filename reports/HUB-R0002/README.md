@@ -6,7 +6,7 @@ The report describes 28 December 2026. It counts as out of date after 27 January
 
 ![7 passed in scope, 8 partial, 9 pending.](checks.svg)
 
-A pass covers only the examples tested. Partial means some required evidence is missing. Pending means none of the required kinds of evidence were verified. Of 25 cases, 24 gave the expected result. Full service recovery remains unmeasured. Several cases can contribute to one check.
+A pass covers only the examples tested. A partial check has some eligible evidence but still needs another kind of evidence or a case to be completed. A pending check has no verified evidence of a required kind. Of 25 cases, 24 gave the expected result. Full service recovery remains unmeasured. Several cases can contribute to one check.
 
 ## All 24 checks
 

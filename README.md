@@ -33,7 +33,7 @@ Before you deposit, you should know how you could lose money, and you should not
 
 ## How to read the results
 
-A case tests one example. A control is a question that may need several kinds of evidence. In HUB-R0002, 24 of the 25 cases gave the expected result. Recovery across all services is still unmeasured. Only seven controls had every required kind of evidence for the examples tested.
+A case tests one example. A control is a question that may need several kinds of evidence. In HUB-R0002, 24 of the 25 cases gave the expected result. Recovery across all services is still unmeasured. Seven controls had every required kind of evidence and passed every listed case. For service recovery, the browser observations count as operator evidence, but the check stays partial until recovery across all services is measured.
 
 The [second campaign](docs/technical.md#second-campaign) keeps the same 24 controls. A model now contributes only when the control calls for a model. The report combines six calculations with local contract tests, historical Hub transactions and recorded operator observations. It includes no live loan, repayment or interest measurement. No human audited the code.
 

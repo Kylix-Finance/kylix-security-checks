@@ -78,7 +78,7 @@ export function secondFacts(dir, bytes, manifest) {
   return { summary, rows, count, limitsNote }
 }
 
-export const secondIntro = 'A pass covers only the examples tested. Partial means some required evidence is missing. Pending means none of the required kinds of evidence were verified.'
+export const secondIntro = 'A pass covers only the examples tested. A partial check has some eligible evidence but still needs another kind of evidence or a case to be completed. A pending check has no verified evidence of a required kind.'
 export const secondReview = 'Kylix chose and ran these checks. No human audited the code. You could lose some or all of your deposit.'
 export const secondDescription = 'These models use invented amounts. They show possible outcomes and cannot predict how likely a loss is.'
 export const secondCounts = d => d.second.summary.map(s => s.n + ' ' + s.name.toLowerCase()).join(', ') + '.'
