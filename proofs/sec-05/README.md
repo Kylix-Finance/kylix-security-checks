@@ -13,4 +13,4 @@ The last line starts with `PASSED` only if both parts finish. The default uses a
 
 We check 11 contract code hashes against HUB-R0001 and compare pool settings at a recent finalized block. Like the [rounding test](../sec-09/README.md), the local examples use invented accounts, prices, exact-transfer tokens, open caps and initially empty pools. They do not establish that deposits are currently enabled or that every deposit works. Only USDC has a real receipt here. The comparisons rely on RPC answers.
 
-This check is outside the signed report. No human audited the code.
+This check is included in [HUB-R0002](../../reports/HUB-R0002/README.md). No human audited the code.

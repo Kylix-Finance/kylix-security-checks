@@ -12,13 +12,13 @@ Before you deposit, you should know how you could lose money, and you should not
 
 | Question | Answer |
 | --- | --- |
-| Is there an official security report? | **Yes, the first one:** [HUB-R0001](https://github.com/Kylix-Finance/kylix-security-checks/releases/tag/HUB-R0001), 27 December 2026. It describes Kylix on that day and counts as out of date after 26 January 2027, 00:58 UTC, or earlier if Kylix changes. All 6 examples gave the expected results, but **none of the 24 safety checks we planned is fully proven yet**. **[See it in charts](reports/HUB-R0001/README.md)** |
+| Which report is current? | [HUB-R0002](https://github.com/Kylix-Finance/kylix-security-checks/releases/tag/HUB-R0002), 28 December 2026. **7 passed within the tested examples, 8 partial and 9 pending.** [See all 24 checks and their limits](reports/HUB-R0002/README.md). The assessment expires on 27 January 2027, 01:14:55 UTC, or earlier if a relevant change occurs. |
 | Has a person outside Kylix checked this? | **No such check has been published** |
 | Is this an audit? | **No.** Kylix chose, wrote and runs these checks |
 | Does this prove that Kylix is safe? | **No.** You can lose money in any lending app |
-| What was added after that report? | **[A test of how Kylix rounds amounts](proofs/sec-09/README.md)**, one of the 24 checks. It runs the contract code that is on Polkadot Hub, with invented accounts and amounts, and it passed on 27 December 2026. It is not part of the signed report, and it says nothing about other risks |
-| What happened to one USDC approval? | [Compare eight wallet plans and one real approval](proofs/sec-12/README.md). This is partial evidence for SEC-12, outside the signed report. |
-| Did the token transfers match the records? | [Check USDC cash and shares and compare two providers](proofs/sec-21/README.md). This is partial evidence for SEC-21, outside the signed report. |
+| How are amounts rounded? | [The local rounding tests](proofs/sec-09/README.md) checked precision and remainders over 256 sample histories. |
+| What happened to one USDC approval? | [Compare eight wallet plans and one real approval](proofs/sec-12/README.md). This is partial evidence for SEC-12 in HUB-R0002. |
+| Did the token transfers match the records? | [Check USDC cash and shares and compare two providers](proofs/sec-21/README.md). This is partial evidence for SEC-21 in HUB-R0002. |
 | How much can I borrow against 100 USDt? | [See the local example](proofs/sec-03/README.md). Finalized loan evidence remains open. |
 | Does a deposit credit the right shares? | [Check deposits for three assets locally and one historical USDC deposit on Hub](proofs/sec-05/README.md). |
 | How does a loan affect withdrawals? | [Compare a local example with a loan and a real withdrawal without debt](proofs/sec-04/README.md). |
@@ -29,11 +29,13 @@ Before you deposit, you should know how you could lose money, and you should not
 | What happened during an upgrade? | [Compare the three empty Hub pools and a local example with deposits and debt](proofs/sec-11/README.md). |
 | Who can change a lending rule? | [Compare current roles, a completed timelock operation and a local change to pool limits](proofs/sec-10/README.md). |
 | Can I repay during a pause? | [Compare a risk pause with a full halt and check two Hub recovery transactions](proofs/sec-24/README.md). |
-| What can I use now? | Six calculated examples, tests of rounding, deposits and withdrawals, two USDC checks, a browser build comparison and recovery observations. They cannot tell you whether your own deposit is safe |
+| What did the first report say? | [HUB-R0001](https://github.com/Kylix-Finance/kylix-security-checks/releases/tag/HUB-R0001) remains available with [its original charts](reports/HUB-R0001/README.md). Its six models touched four checks. The other 20 were pending. |
 
-## What the next report will check
+## How to read the results
 
-The [second campaign](docs/technical.md#second-campaign) brings 13 separately published checks into the reporting process. For example, you can compare a real USDC deposit with local deposit examples for three assets. The current scope keeps all 24 questions and their original evidence requirements. A result only covers the examples actually checked. No human audited the code.
+A case tests one example. A control is a question that may need several kinds of evidence. In HUB-R0002, 24 of the 25 cases gave the expected result. Recovery across all services is still unmeasured. Only seven controls had every required kind of evidence for the examples tested.
+
+The [second campaign](docs/technical.md#second-campaign) keeps the same 24 controls. A model now contributes only when the control calls for a model. The report combines six calculations with local contract tests, historical Hub transactions and recorded operator observations. It includes no live loan, repayment or interest measurement. No human audited the code.
 
 ## What could happen to my money?
 
@@ -55,7 +57,17 @@ Two words you need:
 
 If we do not know how much can be recovered, we show the loss as unknown, never as zero. [See how we calculate losses](docs/economics.md).
 
-## Check it yourself
+## Verify the signed report
+
+On Linux x64 with Git, Node.js 22, npm, curl, tar and the GitHub CLI installed, run these commands without a wallet. [How verification works](docs/verify.md) explains what the checks can establish, the tools downloaded and which services supply the data.
+
+```bash
+git clone https://github.com/Kylix-Finance/kylix-security-checks.git
+cd kylix-security-checks
+bash test/official-report.sh HUB-R0002
+```
+
+## Repeat just the six calculations
 
 You need a computer with internet, [Git](https://git-scm.com/downloads) and [Node.js 22](https://nodejs.org/en/download). You do not need a wallet, and nothing here asks for a key. Open a terminal and run these lines one at a time:
 

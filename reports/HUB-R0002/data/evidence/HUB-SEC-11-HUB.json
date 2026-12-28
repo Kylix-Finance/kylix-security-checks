@@ -1,0 +1,1 @@
+{"caseId":"HUB-SEC-11-HUB","inputDigest":"80839640255548c5d5d3f9412e294e5084c343b0a7f36658424fbee215876bb0","observed":{"authorityReads":18,"operations":[{"height":24346966,"method":"upgradeToAndCall(address,bytes)","transaction":"0x5ddf7c1eddeb74d31e762b1799e3e25df0ad7d5ed9034c5c7c9ec80558672446"}]}}

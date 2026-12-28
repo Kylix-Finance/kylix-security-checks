@@ -4,7 +4,7 @@ Tokens have a smallest unit, so Kylix must round. This proof tests **SEC-09**: *
 
 **Result on 27 December 2026: every test passed.** In each deposit, loan, repayment and withdrawal, rounding cost the person at most one transferable unit. In the pool's totals, every remainder was in its rounding buffer.
 
-This result is not in an official report yet. The signed report [HUB-R0001](../../reports/HUB-R0001/README.md) still says that none of the 24 checks is fully proven. The next report can include this one, with a new scope and new signatures.
+The local rounding result is included in [HUB-R0002](../../reports/HUB-R0002/README.md). The first report [HUB-R0001](../../reports/HUB-R0001/README.md) covered models only.
 
 ## Repeat it
 

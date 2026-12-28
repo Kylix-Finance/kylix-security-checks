@@ -12,12 +12,14 @@
 | `proofs/sec-09/` | Tests how the live contract code rounds amounts. [What it shows and its limits](../proofs/sec-09/README.md) |
 | `src/reconcile.mjs` | Lists what is missing before a report is complete, and who owns it |
 
-## What is not proven yet
+## Report history
 
-- **The first report marks no control as passed.** The six scenarios are models and cover only 4 of the 24 controls: SEC-01, SEC-02, SEC-20 and SEC-24. Each control also needs evidence from the contracts, from operators or from finalized Hub blocks, which is not included yet.
-- **There is one official report, `HUB-R0001`.** The publisher signed its scope in Hub block 24,921,908 and the report in block 24,922,697, both on 27 December 2026. It comes from run 52034820887. The `Assess Hub` workflow is approved in `policy/trust.json`. Its run of 26 December, named `HUB-R9999`, was a trial and not an official report. Two earlier runs for `HUB-R0001`, 52032540189 and 52033700726, were not published, because the report did not state its limits clearly enough. Their case results were the same. GitHub removes their files after a time. A Hub record stays "unknown" until its receipt is available, final and checkable.
+- **The first report marks no control as passed.** The six scenarios are models and cover only 4 of the 24 controls: SEC-01, SEC-02, SEC-20 and SEC-24. Each control also needs evidence from the contracts, from operators or from finalized Hub blocks, which the first report did not include.
+- **HUB-R0001 remains in the history.** The publisher signed its scope in Hub block 24,921,908 and the report in block 24,922,697, both on 27 December 2026. It comes from run 52034820887. The `Assess Hub` workflow is approved in `policy/trust.json`. Its run of 26 December, named `HUB-R9999`, was a trial and not an official report. Two earlier runs for `HUB-R0001`, 52032540189 and 52033700726, were not published, because the report did not state its limits clearly enough. Their case results were the same. GitHub removes their files after a time. A Hub record stays "unknown" until its receipt is available, final and checkable.
 
 ## Second campaign
+
+The publisher recorded the scope for [HUB-R0002](../reports/HUB-R0002/README.md) in finalized Hub block 24,965,534 at index 2. [Assessment 52200752754](https://github.com/Kylix-Finance/kylix-security-checks/actions/runs/52200752754) ran from block 24,965,563 to 24,965,685. The publisher recorded the manifest in block 24,966,018 at index 2. This is the second report in the archive. Its manifest points to the original HUB-R0001 digest.
 
 HUB-CHECK-2 has 24 controls and 25 cases. It reuses six models and runs 13 public check scripts plus a separate two-provider comparison. Together these supply 18 observations. A command can supply two different cases, such as a local test of a withdrawal with debt and a finalized USDC withdrawal without debt. A further case tracks recovery across services and remains pending. The four isolated browser measurements only address one part of SEC-19.
 

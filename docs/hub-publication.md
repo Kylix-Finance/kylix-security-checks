@@ -1,6 +1,11 @@
 # Publishing a record on Hub
 
-**Status: in use.** For `HUB-CHECK-1`, the publisher signed the scope in Hub block 24,921,908 and the report in block 24,922,697, on 27 December 2026.
+The approved publisher recorded both campaigns on Hub.
+
+| Campaign | Scope block | Report block |
+| --- | ---: | ---: |
+| HUB-CHECK-1 | 24,921,908 | 24,922,697 |
+| HUB-CHECK-2 | 24,965,534 | 24,966,018 |
 
 Two records are needed for each campaign, in this order. `SCOPE` fixes the checks before the run. `REPORT` fixes the results after it. Each one is a `System.remark_with_event` transaction with this text:
 
