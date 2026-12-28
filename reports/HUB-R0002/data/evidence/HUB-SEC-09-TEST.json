@@ -1,0 +1,1 @@
+{"caseId":"HUB-SEC-09-TEST","inputDigest":"80839640255548c5d5d3f9412e294e5084c343b0a7f36658424fbee215876bb0","observed":{"alteredCopiesRejected":7,"roundingHistories":256,"tests":["test_everyOperationHappens","test_lendersLoseEverythingDot","test_lendersLoseEverythingUsdc","test_lendersLoseEverythingUsdt","test_settingsAreTheLiveOnes"]}}

@@ -25,7 +25,7 @@ The check reads the transaction, receipt, transfer event and balances at the end
 
 ## Limits
 
-This is partial evidence for SEC-21, outside the signed report. Both snapshots for each action showed zero debt. We have not checked other assets, withdrawals constrained by collateral, other transactions within these blocks outside the Ethereum transaction list, or every contract setting. We rely on the RPC answers. Separate implementation tests are still required. No human audited the code.
+This is partial evidence for SEC-21, included in [HUB-R0002](../../reports/HUB-R0002/README.md). Both snapshots for each action showed zero debt. We have not checked other assets, withdrawals constrained by collateral, other transactions within these blocks outside the Ethereum transaction list, or every contract setting. We rely on the RPC answers. Separate implementation tests are still required. No human audited the code.
 
 ## Did two providers see the same transactions?
 

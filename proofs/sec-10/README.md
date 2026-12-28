@@ -18,4 +18,4 @@ On Linux x64 the command downloads checked copies of Forge and Solidity. On othe
 
 Look for a final line starting with `PASSED`. This covers the named roles and one local rule change. It does not establish who controls the accounts, test every administrative method or verify consensus. The historical comparison relies on provider answers. It does not reconstruct the full proposal history.
 
-This check is outside the signed report. No human audited the code.
+This check is included in [HUB-R0002](../../reports/HUB-R0002/README.md). No human audited the code.

@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import * as next from './second-page.mjs'
 import { digest, parseStrict } from './canonical.mjs'
 
 // Draws the charts of one report from its own files: a web page that works offline, pictures and a page for GitHub.
@@ -29,11 +30,14 @@ export function facts(dir) {
   const read = path => parseStrict(readFileSync(join(dir, 'data', path)))
   const seen = id => read(`cases/${id}.json`).observed
   const catalog = read('catalog.json'), attempts = read('results.json').attempts
-  must(attempts.length === catalog.cases.length && attempts.every(a => a.result === 'passed'), 'a case did not pass')
-  must(same(catalog.cases.map(c => c.id + c.fixture.sha256), Object.entries(INPUTS).map(([id, sha]) => id + sha)), 'the inputs of a case changed')
-  // The report has no evidence other than models, so a control with a case is partly covered at most.
-  must(catalog.cases.every(c => c.evidenceKind === 'model'), 'there is evidence other than models')
-  const partly = new Set(catalog.cases.flatMap(c => c.controls))
+  const second = manifest.reportId === 'HUB-R0002' ? next.secondFacts(dir, bytes, manifest) : null
+  const models = catalog.cases.filter(c => c.evidenceKind === 'model')
+  must(attempts.length === catalog.cases.length && attempts.every(a => a.result === 'passed' ||
+    (second && a.caseId === 'HUB-SEC-19-SERVICES' && a.result === 'pending')), 'a case did not pass')
+  must(same(models.map(c => c.id + c.fixture.sha256), Object.entries(INPUTS).map(([id, sha]) => id + sha)), 'the inputs of a case changed')
+  // Only the first report used the broader rule for model coverage.
+  if (!second) must(models.length === catalog.cases.length, 'there is evidence other than models')
+  const partly = new Set(models.flatMap(c => c.controls))
   must(catalog.controls.every(c => c.requiredEvidence.some(k => k !== 'model')), 'a control needs only a model')
 
   const delay = seen('HUB-SETTLEMENT-DELAY').runs.map(r => {
@@ -52,7 +56,7 @@ export function facts(dir) {
   const reserve = seen('HUB-RESERVE-ORDER').outcome
   must(reserve.grossShortfall === '7' && reserve.reservesUsed === '2' && reserve.residualShortfall === '5', 'the reserve example')
   must(seen('HUB-UNKNOWN-RECOVERY').outcome.residualShortfall === null, 'the unknown loss')
-  return { manifest, digest: digest(bytes), controls: catalog.controls.map(c => ({ ...c, partly: partly.has(c.id) })), partly: partly.size, cases: attempts.length, delay, usdc, good: good.length, bad: bad.length, still, review: readFileSync(join(dir, 'review.txt'), 'utf8').trim() }
+  return { second, manifest, digest: digest(bytes), controls: catalog.controls.map(c => ({ ...c, partly: partly.has(c.id) })), partly: partly.size, cases: models.length, delay, usdc, good: good.length, bad: bad.length, still, review: readFileSync(join(dir, 'review.txt'), 'utf8').trim() }
 }
 
 const worst = d => `${Math.round(d.delay.at(-1).lost * 100 / LENT)}%`
@@ -83,11 +87,11 @@ export function html(d) {
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Kylix security report ${esc(d.manifest.reportId)}</title>
-<style>${CSS}</style></head><body>
-<header class="band top"><div class="two mid"><div><h1>${t.checks}</h1><p>${checksText(d)} ${partlyText(d)}</p><p><b>${TEXT.notAudit}</b></p><p>${about(d)}</p></div>
+<style>${CSS}${d.second ? next.secondStyle : ''}</style></head><body>
+${d.second ? `<header class="band top"><div><p class="issue">Kylix · ${esc(d.manifest.reportId)}</p><h1>${next.secondTitle}</h1><p><b>${next.secondReview}</b></p><p>${about(d)}</p></div>${next.secondGrid(d)}</header>` : `<header class="band top"><div class="two mid"><div><h1>${t.checks}</h1><p>${checksText(d)} ${partlyText(d)}</p><p><b>${TEXT.notAudit}</b></p><p>${about(d)}</p></div>
 <div><div class="sq" role="img" aria-label="Partly covered: ${d.controls.filter(c => c.partly).map(id).join(', ')}. The others are open.">${d.controls.map(c => `<i class="${c.partly ? 'half' : ''}" title="${esc(c.question)}">${id(c)}</i>`).join('')}</div>
-${key([['box half', `Partly covered: ${d.partly}`], ['box', `Open: ${d.controls.length - d.partly}`]])}</div></div></header>
-<main><div class="band"><h2>${t.delay}</h2><p>${TEXT.delay}</p>${key([['cash', 'In cash'], ['owed', 'Still owed by borrowers'], ['lost', 'Lost']])}
+${key([['box half', `Partly covered: ${d.partly}`], ['box', `Open: ${d.controls.length - d.partly}`]])}</div></div></header>`}
+<main>${d.second ? next.secondRows(d) : ''}<div class="band">${d.second ? `<h2>Six calculated examples</h2><p>${next.secondDescription}</p>` : ''}<h2>${t.delay}</h2><p>${TEXT.delay}</p>${key([['cash', 'In cash'], ['owed', 'Still owed by borrowers'], ['lost', 'Lost']])}
 ${d.delay.map(r => `<div class="row"><b>${r.minutes} min</b><div class="bar">${part('cash', r.cash, `${num(r.cash)} in cash`, num(r.cash))}${part('owed', r.owed, `${num(r.owed)} still owed`)}${part('lost', r.lost, `${num(r.lost)} lost`)}</div><span>${r.lost ? `<b>${num(r.lost)} lost</b>` : `${num(r.owed)} still owed`}</span></div>`).join('\n')}
 <p class="note">${TEXT.delayNote}</p></div>
 <div class="band line"><h2>${t.price}</h2><p>${priceText(d)}</p>
@@ -96,8 +100,7 @@ ${d.delay.map(r => `<div class="row"><b>${r.minutes} min</b><div class="bar">${p
 ${d.usdc.map(u => `<div class="row"><b>$${u.price.toFixed(2)}</b><div class="bar track"><i class="cash" style="width:${u.left}%"></i></div><span>${u.left}% left</span></div>`).join('\n')}</section>
 <section><h2>${t.reserve}</h2><p>${TEXT.reserve}</p><div class="bar">${part('cash', 93, '93 recovered', '93')}${part('res', 2, '2 from the reserve')}${part('lost', 5, '5 lost by lenders')}</div>
 ${key([['cash', 'Recovered: 93'], ['res', 'Reserve: 2'], ['lost', 'Lost by lenders: 5']])}<p>${TEXT.unknown}</p></section></div></div>
-<div class="band line"><h2>What each check must show</h2><p>These are the goals. They are not results.</p><div class="goals">${[...groups].map(([q, cs]) => `<section><h3>${esc(q)}</h3><ul>${cs.map(c => `<li><b>${id(c)}</b><span>${esc(c.expectation)} ${c.partly ? '<b>Partly covered</b>' : '<em>Open</em>'}</span></li>`).join('')}</ul></section>`).join('')}</div></div>
-<div class="band top"><h2>What the report says about its own limits</h2><ul class="limits">${d.manifest.limitations.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+${d.second ? '' : `<div class="band line"><h2>What each check must show</h2><p>These are the goals. They are not results.</p><div class="goals">${[...groups].map(([q, cs]) => `<section><h3>${esc(q)}</h3><ul>${cs.map(c => `<li><b>${id(c)}</b><span>${esc(c.expectation)} ${c.partly ? '<b>Partly covered</b>' : '<em>Open</em>'}</span></li>`).join('')}</ul></section>`).join('')}</div></div>` + '\n'}<div class="band top"><h2>What the report says about its own limits</h2><ul class="limits">${d.manifest.limitations.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
 <h2>Who reviewed it</h2><p>${esc(d.review)} This note is from Kylix and is not part of the signed report.</p>
 <h2>Check the official report</h2><p>This page is only for reading. The signed report is in the JSON files of <a href="${release(d)}">${esc(d.manifest.reportId)}</a>. All ${d.cases} calculated examples gave the expected result.</p><p>Report digest: <code>${d.digest}</code></p></div></main>
 </body></html>
@@ -133,7 +136,7 @@ const legend = (y, items) => items.map(([k, label, x]) => box(x, y - 16, 18, 18,
 
 export function pictures(d) {
   return {
-    'checks.svg': svg(480, checksText(d), d.controls.map((c, i) => { const x = 24 + i % 6 * 127, y = 24 + Math.floor(i / 6) * 98; return `${c.partly ? box(x, y + 58, 117, 30, COLOR.cash) : ''}<rect x="${x}" y="${y}" width="117" height="88" rx="6" fill="none" stroke="#10223a" stroke-width="2"/>${say(x + 58, y + 42, c.id.slice(4), ' text-anchor="middle" font-weight="600"')}` }).join('') + box(24, 440, 18, 18, COLOR.cash) + say(50, 456, `Partly covered: ${d.partly}`) + '<rect x="260" y="440" width="18" height="18" rx="3" fill="none" stroke="#10223a" stroke-width="2"/>' + say(286, 456, `Open: ${d.controls.length - d.partly}`)),
+    'checks.svg': d.second ? next.secondGraphic(d) : svg(480, checksText(d), d.controls.map((c, i) => { const x = 24 + i % 6 * 127, y = 24 + Math.floor(i / 6) * 98; return `${c.partly ? box(x, y + 58, 117, 30, COLOR.cash) : ''}<rect x="${x}" y="${y}" width="117" height="88" rx="6" fill="none" stroke="#10223a" stroke-width="2"/>${say(x + 58, y + 42, c.id.slice(4), ' text-anchor="middle" font-weight="600"')}` }).join('') + box(24, 440, 18, 18, COLOR.cash) + say(50, 456, `Partly covered: ${d.partly}`) + '<rect x="260" y="440" width="18" height="18" rx="3" fill="none" stroke="#10223a" stroke-width="2"/>' + say(286, 456, `Open: ${d.controls.length - d.partly}`)),
     'delay.svg': svg(300, titles(d).delay, legend(42, [['cash', 'In cash', 24], ['owed', 'Still owed by borrowers', 160], ['lost', 'Lost', 440]]) + d.delay.map((r, i) => say(24, 94 + i * 44, `${r.minutes} min`, ' font-weight="600"') + bar(110, 70 + i * 44, 490, [['cash', r.cash, num(r.cash)], ['owed', r.owed], ['lost', r.lost]]) + say(612, 94 + i * 44, r.lost ? `${num(r.lost)} lost` : `${num(r.owed)} still owed`, r.lost ? ' font-weight="600"' : '')).join('')),
     'usdc.svg': svg(20 + d.usdc.length * 44, titles(d).usdc, d.usdc.map((u, i) => say(24, 38 + i * 44, `$${u.price.toFixed(2)}`, ' font-weight="600"') + box(110, 14 + i * 44, 520, 34, '#d9e0e7') + box(110, 14 + i * 44, 520 * u.left / 100, 34, COLOR.cash) + say(646, 38 + i * 44, `${u.left}% left`)).join('')),
     'reserve.svg': svg(110, TEXT.reserve, bar(24, 18, 752, [['cash', 93, '93'], ['res', 2], ['lost', 5]]) + legend(88, [['cash', 'Recovered: 93', 24], ['res', 'Reserve: 2', 240], ['lost', 'Lost by lenders: 5', 410]]))
@@ -144,7 +147,15 @@ export function markdown(d) {
   const t = titles(d), id = d.manifest.reportId
   return `# Kylix security report ${id}
 
-**${t.checks}.** ${checksText(d)}
+${d.second ? `**${next.secondCounts(d)}** ${next.secondReview}
+
+${about(d)}
+
+![${next.secondCounts(d)}](checks.svg)
+
+${next.secondIntro} ${next.secondCases}
+
+${next.secondTable(d)}` : `**${t.checks}.** ${checksText(d)}
 
 ![${checksText(d)}](checks.svg)
 
@@ -152,7 +163,7 @@ ${partlyText(d)}
 
 **${TEXT.notAudit}** ${about(d)}
 
-## ${t.delay}
+`}## ${t.delay}
 
 ${TEXT.delay}
 

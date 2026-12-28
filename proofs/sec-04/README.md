@@ -19,4 +19,4 @@ The [historical observation](../sec-21/README.md) checks a [0.1 USDC withdrawal 
 
 The last line starts with `PASSED` only when both parts finish. The real withdrawal involved no debt. Only the local example checks a withdrawal limited by a loan. It uses [the same local setup as the deposit check](../sec-05/README.md), with invented balances, prices, open caps and substitute tokens. It checks the contract hashes and relevant pool settings against a recent finalized block. It cannot predict what another wallet can withdraw and relies on the RPC answers.
 
-This check is outside the signed report. No human audited the code.
+This check is included in [HUB-R0002](../../reports/HUB-R0002/README.md). No human audited the code.

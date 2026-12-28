@@ -1,0 +1,1 @@
+{"caseId":"HUB-SEC-10-HUB","inputDigest":"80839640255548c5d5d3f9412e294e5084c343b0a7f36658424fbee215876bb0","observed":{"authorityReads":18,"operations":[{"height":24225799,"method":"resumeNormal(uint64)","transaction":"0xb5a2172db5f0fae9722953ec300b6827464c319ed14cd6fd17c6811552c4d8f6"}]}}
