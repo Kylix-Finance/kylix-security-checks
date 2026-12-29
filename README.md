@@ -1,103 +1,58 @@
-# Kylix security checks
+# Kylix security reports
 
-**See what could go wrong with money in Kylix, what we have checked, and how to repeat the checks yourself.**
+![Kylix · Polkadot Hub · Security reports](docs/images/security.png)
 
-[Kylix](https://www.kylix.finance) is a lending app on Polkadot Hub. Some people deposit tokens to earn interest. Others borrow them, and put up tokens of their own as a guarantee, called collateral. Programs on the blockchain, called smart contracts, apply the rules.
+Explore how Kylix checks deposits, withdrawals and borrowing on Polkadot Hub. Each report shows what we observed and what still needs testing.
 
-## Why this exists
+<!-- reports:start -->
+**[Read HUB-R0002 →](reports/HUB-R0002/README.md)** · [Report history](#report-history) · [Download offline HTML](https://github.com/Kylix-Finance/kylix-security-checks/releases/download/HUB-R0002/HUB-R0002.html)
 
-Before you deposit, you should know how you could lose money, and you should not have to take our word for it. Here we publish what we check, the losses we found in our examples, and what we have not proven yet.
+## Latest published assessment · 28 Dec 2026
 
-## Looking for the KLX token?
+We checked a USDC deposit and a withdrawal without debt on Hub. This report includes no live loan, repayment or interest measurement. Recovery across all services remains unmeasured.
 
-The [KLX token guide](https://github.com/Kylix-Finance/klx-token) lists the
-Polkadot Hub contract address and explains supply, transfers and spending
-approvals. You can [compare the published code with the deployed token](https://github.com/Kylix-Finance/klx-token#verify-klx-yourself)
-without connecting a wallet. The reports here cover lending risks and do
-not certify the KLX token.
+| Passed in the examples tested | Partially checked | Awaiting evidence |
+| :---: | :---: | :---: |
+| **7** | **8** | **9** |
 
-## Where we are today
+Kylix designed and ran these checks. No human audited the code. You could lose some or all of your deposit. [Explore the risk simulations](docs/simulations.md).
 
-| Question | Answer |
-| --- | --- |
-| Which report is current? | [HUB-R0002](https://github.com/Kylix-Finance/kylix-security-checks/releases/tag/HUB-R0002), 28 December 2026. **7 passed within the tested examples, 8 partial and 9 pending.** [See all 24 checks and their limits](reports/HUB-R0002/README.md). The assessment expires on 27 January 2027, 01:14:55 UTC, or earlier if a relevant change occurs. |
-| Has a person outside Kylix checked this? | **No such check has been published** |
-| Is this an audit? | **No.** Kylix chose, wrote and runs these checks |
-| Does this prove that Kylix is safe? | **No.** You can lose money in any lending app |
-| How are amounts rounded? | [The local rounding tests](proofs/sec-09/README.md) checked precision and remainders over 256 sample histories. |
-| What happened to one USDC approval? | [Compare eight wallet plans and one real approval](proofs/sec-12/README.md). This is partial evidence for SEC-12 in HUB-R0002. |
-| Did the token transfers match the records? | [Check USDC cash and shares and compare two providers](proofs/sec-21/README.md). This is partial evidence for SEC-21 in HUB-R0002. |
-| How much can I borrow against 100 USDt? | [See the local example](proofs/sec-03/README.md). Finalized loan evidence remains open. |
-| Does a deposit credit the right shares? | [Check deposits for three assets locally and one historical USDC deposit on Hub](proofs/sec-05/README.md). |
-| How does a loan affect withdrawals? | [Compare a local example with a loan and a real withdrawal without debt](proofs/sec-04/README.md). |
-| What if I offer more than I owe? | [See the local example](proofs/sec-06/README.md). Finalized loan evidence remains open. |
-| Which browser build am I getting? | [Compare the public browser file with the 27 December release observation](proofs/sec-22/README.md). |
-| How does time change a loan balance? | [See the local example](proofs/sec-17/README.md). Finalized loan evidence remains open. |
-| What if the app cannot read Hub? | [See four browser recovery measurements](proofs/sec-19/README.md). These timings come from isolated examples. |
-| What happened during an upgrade? | [Compare the three empty Hub pools and a local example with deposits and debt](proofs/sec-11/README.md). |
-| Who can change a lending rule? | [Compare current roles, a completed timelock operation and a local change to pool limits](proofs/sec-10/README.md). |
-| Can I repay during a pause? | [Compare a risk pause with a full halt and check two Hub recovery transactions](proofs/sec-24/README.md). |
-| What did the first report say? | [HUB-R0001](https://github.com/Kylix-Finance/kylix-security-checks/releases/tag/HUB-R0001) remains available with [its original charts](reports/HUB-R0001/README.md). Its six models touched four checks. The other 20 were pending. |
+This assessment expires on 27 Jan 2027 at 01:14:55 UTC, or sooner if a relevant change occurs.
 
-## How to read the results
+## Report history
 
-A case tests one example. A control is a question that may need several kinds of evidence. In HUB-R0002, 24 of the 25 cases gave the expected result. Recovery across all services is still unmeasured. Seven controls had every required kind of evidence and passed every listed case. For service recovery, the browser observations count as operator evidence, but the check stays partial until recovery across all services is measured.
+| Report | Assessed | What changed | Release |
+| --- | --- | --- | --- |
+| [HUB-R0002](reports/HUB-R0002/README.md) | 28 Dec 2026 | Contract tests, Hub transactions and app observations | [Files](https://github.com/Kylix-Finance/kylix-security-checks/releases/tag/HUB-R0002) |
+| [HUB-R0001](reports/HUB-R0001/README.md) | 27 Dec 2026 | Six economic simulations | [Files](https://github.com/Kylix-Finance/kylix-security-checks/releases/tag/HUB-R0001) |
 
-The [second campaign](docs/technical.md#second-campaign) keeps the same 24 controls. A model now contributes only when the control calls for a model. The report combines six calculations with local contract tests, historical Hub transactions and recorded operator observations. It includes no live loan, repayment or interest measurement. No human audited the code.
+![HUB-R0002 had 7 passed in scope, 8 partial and 9 pending. HUB-R0001 had 0 passed in scope, 4 partial and 20 pending.](docs/images/coverage.svg)
 
-## What could happen to my money?
+The first report counted every check a simulation touched. From the second report, simulations count only where the check calls for one. The bars show evidence coverage. They do not measure the likelihood of loss. [How we count checks](docs/technical.md#second-campaign)
+<!-- reports:end -->
 
-**These are calculations with invented amounts, not promises.** They did not happen, they do not test the live app, and they do not say how likely an event is. Real losses could be larger.
+## Your questions
 
-Two words you need:
+- [How does Kylix record my deposit?](proofs/sec-05/README.md) Follow a USDC deposit from the wallet to the lending pool.
+- [When can I withdraw?](proofs/sec-04/README.md) Compare an actual withdrawal without debt with a simulated loan.
+- [How much could I borrow?](proofs/sec-03/README.md) Walk through an example using 100 USDt as collateral.
+- [How does interest change my balance?](proofs/sec-17/README.md) See how a simulated loan changes over time.
+- [What am I approving in my wallet?](proofs/sec-12/README.md) Compare eight examples with a USDC approval on Hub.
 
-- **Price source:** a service that tells Kylix what a token is worth. Kylix compares two of them.
-- **Liquidation:** when collateral is no longer worth enough, someone else repays part or all of the loan and receives collateral in return. This is meant to limit losses for the people who deposited, but it can come too late.
+**Looking for KLX?** The [token guide](https://github.com/Kylix-Finance/klx-token) covers the contract address, supply, transfers and approvals. You can [verify the deployed token](https://github.com/Kylix-Finance/klx-token#verify-klx-yourself) without a wallet. These lending reports do not certify KLX.
 
-| If this happens | In our example |
-| --- | --- |
-| The two price sources disagree too much | New loans, liquidations and withdrawals of collateral that backs a loan stop. Repaying and depositing stay possible |
-| A price is missing or too old | The same actions stop. Repaying, depositing, and withdrawing without a loan stay possible |
-| Collateral loses 40% of its price in one hour, and liquidations do not work during that hour | **Lenders lose 18,888 of 200,000 tokens, about 9%.** This assumes that a second liquidator with enough money arrives one minute later. Without one, the loss is unknown |
-| The same fall, but liquidations work again after 0, 5, 15 or 30 minutes | No loss at the end of the example. A debt of 16,250 is still open, or 32,500 if no second liquidator with enough money arrives. Lenders could lose money if it is not repaid later |
-| USDC, a token meant to be worth one dollar, falls in price. Loan and collateral are both USDC | Lenders are still owed the same number of USDC, but each one is worth less |
-| 100 is owed, only 93 can be recovered, and Kylix has 2 in reserve | The reserve pays 2 and lenders lose 5 |
+<details>
+<summary>More checks, verification and developer guides</summary>
 
-If we do not know how much can be recovered, we show the loss as unknown, never as zero. [See how we calculate losses](docs/economics.md).
+- **Balances** · [Rounding](proofs/sec-09/README.md) · [Transfers](proofs/sec-21/README.md) · [Overpayment](proofs/sec-06/README.md)
+- **Operations** · [Upgrades](proofs/sec-11/README.md) · [Permissions](proofs/sec-10/README.md) · [Pauses](proofs/sec-24/README.md) · [Browser build](proofs/sec-22/README.md) · [Recovery](proofs/sec-19/README.md)
+- **Verification** · [Check a signed report](docs/verify.md) · [Repeat the simulations](docs/simulations.md#repeat-just-the-six-calculations) · [Automated tests](https://github.com/Kylix-Finance/kylix-security-checks/actions/workflows/clean-machine.yml)
+- **Method and publication** · [Technical guide](docs/technical.md) · [Hub records](docs/hub-publication.md) · [Release process](docs/release.md)
 
-## Verify the signed report
+</details>
 
-On Linux x64 with Git, Node.js 22, npm, curl, tar and the GitHub CLI installed, run these commands without a wallet. [How verification works](docs/verify.md) explains what the checks can establish, the tools downloaded and which services supply the data.
+## Report a security concern
 
-```bash
-git clone https://github.com/Kylix-Finance/kylix-security-checks.git
-cd kylix-security-checks
-bash test/official-report.sh HUB-R0002
-```
+Email **[info@kylix.finance](mailto:info@kylix.finance)** privately. Please avoid posting details in a public issue. [What to include](SECURITY.md)
 
-## Repeat just the six calculations
-
-You need a computer with internet, [Git](https://git-scm.com/downloads) and [Node.js 22](https://nodejs.org/en/download). You do not need a wallet, and nothing here asks for a key. Open a terminal and run these lines one at a time:
-
-```bash
-git clone https://github.com/Kylix-Finance/kylix-security-checks.git
-cd kylix-security-checks
-npm ci --ignore-scripts
-npm run examples
-```
-
-Your computer calculates the six examples again and tells you whether the numbers match the ones we recorded. If one is different, please [tell us](SECURITY.md).
-
-To repeat the rounding test, run `npm run sec-09`. It takes about six minutes, plus the first download of its test tools. On Windows, macOS or an ARM computer, install [Foundry](https://getfoundry.sh) first. [What it checks, and what it does not](proofs/sec-09/README.md).
-
-Kylix also runs [the automatic tests of this repository on a new GitHub computer](https://github.com/Kylix-Finance/kylix-security-checks/actions/workflows/clean-machine.yml) each time this repository is updated. The second campaign includes the rounding test in that run.
-
-## Found a security problem?
-
-Write to **info@kylix.finance**. Please do not open a public issue. [What to include](SECURITY.md).
-
-## For developers
-
-[How this repository works](docs/technical.md) · [Check a report](docs/verify.md) · [Publish a record on Polkadot Hub](docs/hub-publication.md) · [Release a report](docs/release.md)
-
-Licence: [Apache-2.0](LICENSE)
+[Kylix](https://www.kylix.finance) · [Apache-2.0 licence](LICENSE)
