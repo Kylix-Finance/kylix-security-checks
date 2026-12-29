@@ -8,6 +8,14 @@
 
 Before you deposit, you should know how you could lose money, and you should not have to take our word for it. Here we publish what we check, the losses we found in our examples, and what we have not proven yet.
 
+## Looking for the KLX token?
+
+The [KLX token guide](https://github.com/Kylix-Finance/klx-token) lists the
+Polkadot Hub contract address and explains supply, transfers and spending
+approvals. You can [compare the published code with the deployed token](https://github.com/Kylix-Finance/klx-token#verify-klx-yourself)
+without connecting a wallet. The reports here cover lending risks and do
+not certify the KLX token.
+
 ## Where we are today
 
 | Question | Answer |
