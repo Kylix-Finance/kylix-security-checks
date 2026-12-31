@@ -4,33 +4,32 @@
 
 Explore how Kylix checks deposits, withdrawals and borrowing on Polkadot Hub. Each report shows what we observed and what still needs testing.
 
-> **The lending code changed on 30 December 2026, after the report below.** HUB-R0002 describes the earlier code, so its results do not carry over. We have run the local tests again on the current code. The USDC deposit and withdrawal on Hub took place before the change. Nothing about the current code is in a signed report yet. [What you can still verify](docs/verify.md#repeating-the-second-campaign)
-
 <!-- reports:start -->
-**[Read HUB-R0002 →](reports/HUB-R0002/README.md)** · [Report history](#report-history) · [Download offline HTML](https://github.com/Kylix-Finance/kylix-security-checks/releases/download/HUB-R0002/HUB-R0002.html)
+**[Read HUB-R0003 →](reports/HUB-R0003/README.md)** · [Report history](#report-history) · [Download offline HTML](https://github.com/Kylix-Finance/kylix-security-checks/releases/download/HUB-R0003/HUB-R0003.html)
 
-## Latest published assessment · 28 Dec 2026
+## Latest published assessment · 31 Dec 2026
 
-We checked a USDC deposit and a withdrawal without debt on Hub. This report includes no live loan, repayment or interest measurement. Recovery across all services remains unmeasured.
+**This is a partial report.** Only 35 of its 52 cases have evidence, and it names every gap. It covers the lending code active since 30 December 2026. It shows no real loan, repayment, interest or withdrawal of DOT or USDt on Hub. Those were checked only in local tests. The deposits and the withdrawal it checked on Hub took place before that change.
 
 | Passed in the examples tested | Partially checked | Awaiting evidence |
 | :---: | :---: | :---: |
-| **7** | **8** | **9** |
+| **11** | **8** | **5** |
 
 Kylix designed and ran these checks. No human audited the code. You could lose some or all of your deposit. [Explore the risk simulations](docs/simulations.md).
 
-This assessment expires on 27 Jan 2027 at 01:14:55 UTC, or sooner if a relevant change occurs.
+This assessment expires on 30 Jan 2027 at 08:12:35 UTC, or sooner if a relevant change occurs.
 
 ## Report history
 
 | Report | Assessed | What changed | Release |
 | --- | --- | --- | --- |
+| [HUB-R0003](reports/HUB-R0003/README.md) | 31 Dec 2026 | Partial report on the lending code changed on 30 December 2026 | [Files](https://github.com/Kylix-Finance/kylix-security-checks/releases/tag/HUB-R0003) |
 | [HUB-R0002](reports/HUB-R0002/README.md) | 28 Dec 2026 | Contract tests, Hub transactions and app observations | [Files](https://github.com/Kylix-Finance/kylix-security-checks/releases/tag/HUB-R0002) |
 | [HUB-R0001](reports/HUB-R0001/README.md) | 27 Dec 2026 | Six economic simulations | [Files](https://github.com/Kylix-Finance/kylix-security-checks/releases/tag/HUB-R0001) |
 
-![HUB-R0002 had 7 passed in scope, 8 partial and 9 pending. HUB-R0001 had 0 passed in scope, 4 partial and 20 pending.](docs/images/coverage.svg)
+![HUB-R0003 had 11 passed in scope, 8 partial and 5 pending. HUB-R0002 had 7 passed in scope, 8 partial and 9 pending. HUB-R0001 had 0 passed in scope, 4 partial and 20 pending.](docs/images/coverage.svg)
 
-The first report counted every check a simulation touched. From the second report, simulations count only where the check calls for one. The bars show evidence coverage. They do not measure the likelihood of loss. [How we count checks](docs/technical.md#second-campaign)
+The first report counted every check a simulation touched. From the second report, simulations count only where the check calls for one. The bars show evidence coverage. They do not measure the likelihood of loss. [How we count checks](docs/technical.md#third-campaign)
 <!-- reports:end -->
 
 ## Your questions

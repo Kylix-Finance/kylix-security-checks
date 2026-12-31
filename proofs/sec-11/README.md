@@ -21,4 +21,4 @@ npm run sec-11
 
 Expect two passing local tests and a final PASSED line. Set HUB_SECOND_RPC to a second Hub Ethereum RPC with historical reads to compare providers. Two native providers confirm the recorded transaction. The check reads the implementation slot on both sides, verifies the ten earlier code hashes in previous.json and funded.json and compares the later deployment with the pinned code. It also checks that three changed copies of the first comparison and eight of the second fail.
 
-The funded test uses invented accounts, local tokens, settings and price inputs. It sends no Hub transaction. This covers two upgrades and selected records. It cannot establish what happens to every account or in a future upgrade. No human audited the code. The result of 30 December is not in a signed report yet.
+The funded test uses invented accounts, local tokens, settings and price inputs. It sends no Hub transaction. This covers two upgrades and selected records. It cannot establish what happens to every account or in a future upgrade. No human audited the code. [HUB-R0003](../../reports/HUB-R0003/README.md) includes the result of 30 December.

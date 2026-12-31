@@ -32,7 +32,7 @@ The check reads the transaction, receipt, transfer event and balances at the end
 | [0.1 DOT](https://assethub-polkadot.subscan.io/tx/0x5e7c1885fc3322a1ffb42b1f2172aa87b6d0f659ff9ffbf1a0b90259f388c704) | 25,049,555 | −0.1 and the fee | +0.1 | +0.1 | 0.0183904 |
 | [0.1 USDt](https://assethub-polkadot.subscan.io/tx/0xf37c936a7b27fa358096d56dbdcbef3d81bc16d619f496f3827a1e1252148b6e) | 25,049,631 | −0.1 | +0.1 | +0.1 | 0.024032 |
 
-Hub also returned the 0.01 DOT that it had kept for the USDt approval, because the allowance ended at zero. Nine altered copies must fail. No withdrawal of DOT or USDt has been checked, so SEC-21 stays partial. These two deposits are not in a signed report yet.
+Hub also returned the 0.01 DOT that it had kept for the USDt approval, because the allowance ended at zero. Nine altered copies must fail. No withdrawal of DOT or USDt on Hub has been checked, only local ones, so SEC-21 stays partial. [HUB-R0003](../../reports/HUB-R0003/README.md) includes these two deposits.
 
 ## Limits
 
