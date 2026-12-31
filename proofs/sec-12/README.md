@@ -7,9 +7,9 @@ An allowance is permission to spend tokens. These are the amounts the token cont
 | When | Hub block | Allowance |
 | --- | ---: | ---: |
 | Before approval | 24,730,185 | 0 USDC |
-| [Approval](https://blockscout.polkadot.io/tx/0x5a35cb7b5df08a111aab6550ae301cd4a3ce1936cb8a96b0f260142a42778ba8) | 24,730,186 | 0.1 USDC |
+| [Approval](https://assethub-polkadot.subscan.io/tx/0x5a35cb7b5df08a111aab6550ae301cd4a3ce1936cb8a96b0f260142a42778ba8) | 24,730,186 | 0.1 USDC |
 | Before supply | 24,730,224 | 0.1 USDC |
-| [Supply](https://blockscout.polkadot.io/tx/0x1a7ab3225860a79ddc0305ca6fb4ff5b4065d1117938c58cabd539a3b559a08b) | 24,730,225 | 0 USDC |
+| [Supply](https://assethub-polkadot.subscan.io/tx/0x1a7ab3225860a79ddc0305ca6fb4ff5b4065d1117938c58cabd539a3b559a08b) | 24,730,225 | 0 USDC |
 
 ## Repeat the check
 
