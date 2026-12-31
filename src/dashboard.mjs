@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { facts } from './report-page.mjs'
+import { thirdFacts } from './third-page.mjs'
 
 const releases = 'https://github.com/Kylix-Finance/kylix-security-checks/releases'
 const notes = {
@@ -12,6 +13,10 @@ const notes = {
   'HUB-R0002': {
     title: 'Contract tests, Hub transactions and app observations',
     detail: 'We checked a USDC deposit and a withdrawal without debt on Hub. This report includes no live loan, repayment or interest measurement. Recovery across all services remains unmeasured.'
+  },
+  'HUB-R0003': {
+    title: 'Partial report on the lending code changed on 30 December 2026',
+    detail: '**This is a partial report.** Only 35 of its 52 cases have evidence, and it names every gap. It covers the lending code active since 30 December 2026. It shows no real loan, repayment, interest or withdrawal of DOT or USDt on Hub. Those were checked only in local tests. The deposits and the withdrawal it checked on Hub took place before that change.'
   }
 }
 
@@ -19,7 +24,8 @@ const date = iso => new Date(iso).toLocaleDateString('en-GB', { dateStyle: 'medi
 
 function entry(id) {
   if (!/^HUB-R\d{4}$/.test(id) || !notes[id]) throw Error('Review the report summary for ' + id)
-  const { manifest, controls, partly, second } = facts('reports/' + id)
+  const report = id === 'HUB-R0003' ? thirdFacts('reports/' + id) : facts('reports/' + id)
+  const { manifest, controls, partly, second = report } = report
   if (manifest.reportId !== id) throw Error('Report ID mismatch')
   // R1 counted any model touching a check. R2 counts eligible evidence only.
   const counts = id === 'HUB-R0001'
@@ -84,7 +90,7 @@ ${history.join('\n')}
 
 ![${alt}](docs/images/coverage.svg)
 
-The first report counted every check a simulation touched. From the second report, simulations count only where the check calls for one. The bars show evidence coverage. They do not measure the likelihood of loss. [How we count checks](docs/technical.md#second-campaign)
+The first report counted every check a simulation touched. From the second report, simulations count only where the check calls for one. The bars show evidence coverage. They do not measure the likelihood of loss. [How we count checks](docs/technical.md#third-campaign)
 <!-- reports:end -->`
   const block = /<!-- reports:start -->[\s\S]*?<!-- reports:end -->/
   if (!block.test(readme)) throw Error('Missing README report section')

@@ -49,9 +49,9 @@ bash test/clean-machine.sh
 
 It downloads this repository again into an empty folder without an account and runs the tests. Then it makes a trial report, compares it with Hub, changes one result and requires the verifier to refuse it. The [Clean machine](https://github.com/Kylix-Finance/kylix-security-checks/actions/workflows/clean-machine.yml) workflow runs the same script on a new GitHub server after every change. Reading its log needs a free GitHub account, and GitHub deletes old logs.
 
-The trial omits the attestation and Hub records. Run `bash test/official-report.sh HUB-R0002` to download the signed release and check all ten dimensions. Since the changes of 30 December three of them can no longer match: `code`, `configuration`, which includes the app build, and `reproducibility`. Install GitHub's `gh` tool. No login is required. Set `HUB_ETH_RPC` to choose the Ethereum endpoint used for the deployment comparison.
+The trial omits the attestation and Hub records. Run `bash test/official-report.sh HUB-R0003` to download the latest signed release and check all ten dimensions. It is a partial report, so the verifier prints its label with every gap. For HUB-R0002 three dimensions can no longer match since the changes of 30 December: `code`, `configuration`, which includes the app build, and `reproducibility`. Install GitHub's `gh` tool. No login is required. Set `HUB_ETH_RPC` to choose the Ethereum endpoint used for the deployment comparison.
 
-The current archive includes the first report. Its original download predates the new checkpoint. To reproduce that earlier verification, use `bash test/official-report.sh HUB-R0001 778b93da2781a17e6497f32707a95ced600b98a3`. This uses the old checkpoint and still compares the live deployment and the expiry date. A later change or expiry can prevent a match.
+The current archive includes all three reports. The downloads of the first two predate the new checkpoint. To check HUB-R0002 against its own checkpoint, use `bash test/official-report.sh HUB-R0002 be3fccab3038222ead6ba49e4e0a4138d6c00abd`. For HUB-R0001 use `bash test/official-report.sh HUB-R0001 778b93da2781a17e6497f32707a95ced600b98a3`. These use the old checkpoints and still compare the live deployment and the expiry date. A later change or expiry can prevent a match.
 
 ## What you still trust
 

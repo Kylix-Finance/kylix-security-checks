@@ -18,14 +18,14 @@ Two words you need:
 
 If we do not know how much can be recovered, we show the loss as unknown, never as zero. [See how we calculate losses](economics.md).
 
-## Verify the signed report (HUB-R0002)
+## Verify the signed report (HUB-R0003)
 
 On Linux x64 with Git, Node.js 22, npm, curl, tar and the GitHub CLI installed, run these commands without a wallet. [How verification works](verify.md) explains what the checks can establish, the tools downloaded and which services supply the data.
 
 ```bash
 git clone https://github.com/Kylix-Finance/kylix-security-checks.git
 cd kylix-security-checks
-bash test/official-report.sh HUB-R0002
+bash test/official-report.sh HUB-R0003
 ```
 
 ## Repeat just the six calculations

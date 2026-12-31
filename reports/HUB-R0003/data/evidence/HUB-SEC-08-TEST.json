@@ -1,0 +1,1 @@
+{"caseId":"HUB-SEC-08-TEST","inputDigest":"e4b42cb7aeb78380b2948eb2ae88927ac4365a68cab350a0e2af5990f83e2cba","observed":{"tests":["test_rejectedTransfer","test_settingsAreTheLiveOnes"]}}

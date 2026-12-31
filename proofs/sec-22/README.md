@@ -20,4 +20,4 @@ The command repeats the comparisons between recorded values and checks the brows
 
 Only the main browser file is fetched live. The remaining comparisons depend on the operator's dated observation. This does not independently rebuild private source, authenticate the record, check every file delivered to another browser or verify the current server process. A matching build can still contain mistakes.
 
-This observation is not in a signed report yet. No human audited the code.
+[HUB-R0003](../../reports/HUB-R0003/README.md) includes this observation. SEC-22 is partial there, because the service settings were not confirmed. No human audited the code.

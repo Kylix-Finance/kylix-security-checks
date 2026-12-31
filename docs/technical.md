@@ -35,7 +35,9 @@ HUB-CHECK-3 keeps the same 24 controls and the 25 earlier cases, and has 52 case
 
 - **The label.** The first limit in a partial report starts with `PARTIAL REPORT`. It counts the cases with evidence and names every case without evidence and every service whose settings were not confirmed. The verifier builds the same sentence itself and refuses the report if one word differs.
 - **What must still match.** The files, the GitHub attestation, both Hub records and their order, the repeated proofs, the contract code, the recorded settings, the dates and the history. One failed case stops the publication.
-- **What does not count.** A control with a missing case is partial or pending. A control that depends on service settings does not pass while they are unconfirmed, even if its own cases passed. In HUB-R0002 such a control could pass, so SEC-22 can move from passed to partial without a new problem.
+- **What does not count.** A control with a missing case is partial or pending. A control that depends on service settings does not pass while they are unconfirmed, even if its own cases passed. In HUB-R0002 such a control could pass, so SEC-22 moved from passed to partial without a new problem.
+
+The publisher recorded the scope for [HUB-R0003](../reports/HUB-R0003/README.md) in finalized Hub block 25,104,945 at index 2. [Assessment 52929259437](https://github.com/Kylix-Finance/kylix-security-checks/actions/runs/52929259437) ran from block 25,104,994 to 25,105,074. The publisher recorded the manifest in block 25,105,379 at index 2. The result is 11 passed, 8 partial, 5 pending and 0 failed.
 
 ## Run the tests
 
