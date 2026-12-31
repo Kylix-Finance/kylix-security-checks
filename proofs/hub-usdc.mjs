@@ -2,10 +2,12 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
+import { noAnswer } from '../src/rpc.mjs'
 
 const usdc = '0x0000053900000000000000000000000001200000'
 const core = '0xa6baaabb945fd417928c408f0572e02ef5089131'
-const implementation = '0xb043d2a2e20ea447e86d78203e5f3181b5f1264b'
+const earlier = '0xb043d2a2e20ea447e86d78203e5f3181b5f1264b'
+const upgraded = 25073686
 const slot = '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc'
 const amount = 100000n
 const approval = {
@@ -27,27 +29,66 @@ const manifest = readFileSync(new URL('../reports/HUB-R0001/data/manifest.json',
 assert.equal(sha(manifest), '63968178b5ed9826a34f9e50eb3bbe2ff573d9c90cf51360ee76fc7482685c26')
 const { release } = JSON.parse(manifest)
 
+// A public server can fail for a moment. Only a lost connection, a timeout or an HTTP 429 or 5xx without an answer is repeated.
+// Every answer counts, also an error or an empty one.
 function reader(url) {
-  return async (method, ...params) => {
+  const once = async (method, params) => {
     const response = await fetch(url, {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000),
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
     })
+    if (await noAnswer(response)) throw Object.assign(new Error(method), { transient: true })
     assert.equal(response.status, 200, method)
     const reply = await response.json()
-    assert.ok(reply.id === 1 && reply.jsonrpc === '2.0' && !reply.error && reply.result != null, method)
+    assert.ok(reply.id === 1 && reply.jsonrpc === '2.0' && !reply.error, method)
+    assert.ok('result' in reply, method)
+    if (reply.result === null) throw Object.assign(new Error('Empty answer: ' + method), { empty: true })
     return reply.result
+  }
+  return async (method, ...params) => {
+    for (let attempt = 1; ; attempt++) {
+      try { return await once(method, params) } catch (error) {
+        const lost = error.transient || error.name === 'TimeoutError' || (error instanceof TypeError && error.message === 'fetch failed')
+        if (!lost || attempt === 4) throw error
+        await new Promise(done => setTimeout(done, attempt * 2000))
+      }
+    }
   }
 }
 
+// A public address can have several servers behind it. One names its newest finalized block and the next one may not have it yet.
+// Only this question is asked again, each time for the newest block. Every other empty answer fails.
+async function finalizedHeader(read) {
+  for (let attempt = 1; ; attempt++) {
+    const head = await read('chain_getFinalizedHead')
+    try { return await read('chain_getHeader', head) } catch (error) {
+      if (!error.empty || attempt === 5) throw error
+      await new Promise(done => setTimeout(done, 3000))
+    }
+  }
+}
+
+const { code: pinned } = JSON.parse(readFileSync(new URL('core.json', import.meta.url)))
+const inReport = name => release.find(c => c.component === name).value
+
+// Before the upgrade of 30 December the code must be the code in HUB-R0001. From then on it must be the reviewed release.
 async function checkCode(read, block) {
-  for (const [address, component] of [[core, 'code-lending-core'], [implementation, 'code-lending-core-implementation']]) {
+  const old = BigInt(block) < BigInt(upgraded)
+  const implementation = old ? earlier : pinned['lending-core-implementation'].address
+  const wanted = name => old ? inReport('code-' + name) : pinned[name].sha256
+  for (const [address, component] of [[core, 'lending-core'], [implementation, 'lending-core-implementation']]) {
     const code = await read('eth_getCode', address, block)
     assert.match(code, /^0x([a-f0-9]{2})+$/)
-    assert.equal(sha(Buffer.from(code.slice(2), 'hex')), release.find(c => c.component === component).value, component)
+    assert.equal(sha(Buffer.from(code.slice(2), 'hex')), wanted(component), component)
   }
   assert.equal(await read('eth_getStorageAt', core, slot, block), '0x' + word(implementation), 'Core implementation')
+}
+
+// For claims about the code that is active now. A server that is behind the upgrade cannot support them.
+async function checkCurrent(read, tip) {
+  assert.ok(BigInt(tip.number) >= BigInt(upgraded), 'finalized height after the upgrade')
+  await checkCode(read, tip.number)
 }
 
 const urls = ['https://eth-rpc.polkadot.io']
@@ -57,4 +98,4 @@ if (process.env.HUB_SECOND_RPC) {
   urls.push(second.href)
 }
 
-export { usdc, core, amount, approval, supply, hex, word, reader, checkCode, urls }
+export { usdc, core, earlier, upgraded, slot, sha, amount, approval, supply, hex, word, reader, finalizedHeader, checkCode, checkCurrent, urls }

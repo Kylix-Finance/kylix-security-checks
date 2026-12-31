@@ -6,7 +6,7 @@
       "component": "code-core-administration",
       "category": "contract-code",
       "kind": "code",
-      "address": "0xb4d389c7c1c5c822b1d28af854f7d8612fa4864a"
+      "address": "0x2e430f138af08583b5d2376f31a0c27564cd116a"
     },
     {
       "component": "code-core-claims",
@@ -24,19 +24,19 @@
       "component": "code-core-operations",
       "category": "contract-code",
       "kind": "code",
-      "address": "0x177fe8728e173a40eee179de77df5cb35e569b77"
+      "address": "0x48da023509d2e117efd4f44b2282cbe4db4b5f22"
     },
     {
       "component": "code-core-preferences",
       "category": "contract-code",
       "kind": "code",
-      "address": "0x21b895015f987777ac019db756cd2a459be53885"
+      "address": "0x93d91b6b5a65b82a56e14ff47b91d3b68833ead5"
     },
     {
       "component": "code-core-risk-configuration",
       "category": "contract-code",
       "kind": "code",
-      "address": "0xd4d6471c01cd8c814c563d8ab4235fb22983fb18"
+      "address": "0xe2bfbca5347b1a29f05274a9a9d93d3d3ed23133"
     },
     {
       "component": "code-core-settlement",
@@ -54,7 +54,7 @@
       "component": "code-kylix-lens",
       "category": "contract-code",
       "kind": "code",
-      "address": "0x5b131512e2ed04680b663e6b23c06469cf3c7afe"
+      "address": "0xa30932c8bb0ddbea65e3db960cd100c190363ba8"
     },
     {
       "component": "code-lender-forwarder-v2",
@@ -72,7 +72,7 @@
       "component": "code-lending-core-implementation",
       "category": "contract-code",
       "kind": "code",
-      "address": "0xb043d2a2e20ea447e86d78203e5f3181b5f1264b"
+      "address": "0x6c6a091b7a4937c39399b312ec7ef09cf0c8f216"
     },
     {
       "component": "code-lending-core-lender-forwarding",
@@ -84,13 +84,13 @@
       "component": "code-lens-bad-debt",
       "category": "contract-code",
       "kind": "code",
-      "address": "0xbd7a08eeeb44df8f796ae33832bb3d43cbdac0f9"
+      "address": "0xd5523d63c99cc0ef71fbef13ebf271919525efcf"
     },
     {
       "component": "code-lens-valuation",
       "category": "contract-code",
       "kind": "code",
-      "address": "0x5c6b49fdbfb3db289cf23f9de952058a47ddcfce"
+      "address": "0x997251c45762d2bdb72aa6ad554e0a6dfba2bf83"
     },
     {
       "component": "code-oracle-router",
@@ -114,13 +114,13 @@
       "component": "code-settlement-lens",
       "category": "contract-code",
       "kind": "code",
-      "address": "0x3390f464861f1ad782bc8df13135d76431ee4a2c"
+      "address": "0xf99feaf60558e7f12886b726a2ec889613ed165c"
     },
     {
       "component": "code-terminal-lens",
       "category": "contract-code",
       "kind": "code",
-      "address": "0xc39a6a894d9e6892b125417ed63bd2b0d51627c0"
+      "address": "0xa0721177c5e9cc0ee940d5415785d9a7af6176b8"
     },
     {
       "component": "code-timelock-controller",

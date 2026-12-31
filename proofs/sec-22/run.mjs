@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
 const digest = data => createHash('sha256').update(data).digest('hex')
-const record = JSON.parse(readFileSync(new URL('bf266940.json', import.meta.url)))
+const record = JSON.parse(readFileSync(new URL('545c70b7.json', import.meta.url)))
 const fields = [
   ['source', 'browserRevision'],
   ['committedLock', 'lock'],

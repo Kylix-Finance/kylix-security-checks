@@ -35,9 +35,11 @@ To check only some of them, add `--require integrity,reproducibility`. Add `--js
 
 ## Repeating the second campaign
 
-On Linux x64 use Node 22.22.3, npm, tar and the GitHub CLI. With `--replay`, the second campaign runs the reviewed scripts from your local checkout, including local contract examples. On first use the tools download Foundry and Solidity and compare the downloaded bytes with the digests in the repository. See [the setup instructions](../proofs/sec-09/README.md) for other platforms. Allow several minutes. No wallet is used.
+**The live tests of HUB-R0002 can no longer be repeated.** The lending code changed at Hub block 25,073,686 on 30 December 2026, and HUB-R0002 describes the code before that. Its files, attestation and Hub records can still be verified. The verifier now reports `code` and `configuration` as different and `reproducibility` as unknown for it. The app build has changed too. Its original proof files are in the Git tag `HUB-R0002`.
 
-The verifier only accepts the catalog in this checkout for the second campaign. It never runs a command from the downloaded report. The public scripts use their own fixed RPCs and the public app even if you supply a different RPC for the release comparison. To repeat the six offline calculations alone, run `npm run replay`. The first report can still be replayed from the copy in `reports/HUB-R0001/data`. When checking a historical release, use its original checkpoint and verifier revision. A newer checkpoint should refuse a history that ends too early.
+On Linux x64 use Node 22.22.3, npm, tar and the GitHub CLI. With `--replay`, a trial of the current campaign runs the reviewed scripts from your local checkout, including local contract examples. On first use the tools download Foundry and Solidity and compare the downloaded bytes with the digests in the repository. See [the setup instructions](../proofs/sec-09/README.md) for other platforms. Allow several minutes. No wallet is used.
+
+The verifier only accepts a catalog from this checkout. It never runs a command from the downloaded report. The public scripts use their own fixed RPCs and the public app even if you supply a different RPC for the release comparison. To repeat the six offline calculations alone, run `npm run replay`. The first report can still be replayed from the copy in `reports/HUB-R0001/data`. When checking a historical release, use its original checkpoint and verifier revision. A newer checkpoint should refuse a history that ends too early.
 
 ## Repeat our clean-machine check
 
@@ -47,13 +49,13 @@ bash test/clean-machine.sh
 
 It downloads this repository again into an empty folder without an account and runs the tests. Then it makes a trial report, compares it with Hub, changes one result and requires the verifier to refuse it. The [Clean machine](https://github.com/Kylix-Finance/kylix-security-checks/actions/workflows/clean-machine.yml) workflow runs the same script on a new GitHub server after every change. Reading its log needs a free GitHub account, and GitHub deletes old logs.
 
-The trial omits the attestation and Hub records. Run `bash test/official-report.sh HUB-R0002` to download the signed release and verify all ten dimensions. Install GitHub's `gh` tool. No login is required. Set `HUB_ETH_RPC` to choose the Ethereum endpoint used for the deployment comparison.
+The trial omits the attestation and Hub records. Run `bash test/official-report.sh HUB-R0002` to download the signed release and check all ten dimensions. Since the changes of 30 December three of them can no longer match: `code`, `configuration`, which includes the app build, and `reproducibility`. Install GitHub's `gh` tool. No login is required. Set `HUB_ETH_RPC` to choose the Ethereum endpoint used for the deployment comparison.
 
 The current archive includes the first report. Its original download predates the new checkpoint. To reproduce that earlier verification, use `bash test/official-report.sh HUB-R0001 778b93da2781a17e6497f32707a95ced600b98a3`. This uses the old checkpoint and still compares the live deployment and the expiry date. A later change or expiry can prevent a match.
 
 ## What you still trust
 
-- For the second campaign, observations beyond the models require an intact report, GitHub provenance and repeated proof commands. The verifier repeats the comparison with operator records. It cannot confirm the original operator measurement independently. A changed live build may prevent repeating a historical comparison.
+- For the current campaign, observations beyond the models require an intact report, GitHub provenance and repeated proof commands. The verifier repeats the comparison with operator records. It cannot confirm the original operator measurement independently. The current verifier repeats none of these commands for HUB-R0002, because the code has changed.
 - Receipt and deployment comparisons use the RPCs you choose. The second campaign also relies on fixed public RPCs for its functional checks. The tool checks the publisher's signature and the block header, but it does not check Polkadot consensus or prove that the transaction is inside that block. A node you operate can supply the receipt and deployment comparisons.
 - `policy/trust.json` names the approved publisher and the approved workflow. Get it from more than one place. It must never come from the report folder.
 - `provenance` uses GitHub's `gh` tool and trusts GitHub's signing service.

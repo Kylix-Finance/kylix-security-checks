@@ -1,3 +1,4 @@
+import { thirdPage } from './third-page.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -215,7 +216,7 @@ A test in this repository draws this page again from those files and fails if an
 `
 }
 
-export const render = dir => { const d = facts(dir); return { [`${d.manifest.reportId}.html`]: html(d), 'README.md': markdown(d), ...pictures(d) } }
+export const render = dir => { if (JSON.parse(readFileSync(join(dir, 'data', 'manifest.json'))).reportId === 'HUB-R0003') return thirdPage(dir); const d = facts(dir); return { [`${d.manifest.reportId}.html`]: html(d), 'README.md': markdown(d), ...pictures(d) } }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!process.argv[2]) { console.error('Usage: node src/report-page.mjs reports/REPORT_ID'); process.exit(2) }

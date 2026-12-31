@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { usdc, core, amount, supply, hex, word, reader, checkCode, urls } from '../hub-usdc.mjs'
+import { usdc, core, amount, supply, hex, word, reader, checkCode, checkCurrent, urls } from '../hub-usdc.mjs'
 
 const withdrawal = {
   height: 24730299,
@@ -30,7 +30,7 @@ async function observe(url) {
   const tip = await read('eth_getBlockByNumber', 'finalized', false)
   assert.match(tip.number, /^0x[0-9a-f]+$/)
   assert.ok(BigInt(tip.number) >= withdrawal.height, 'finalized height')
-  await checkCode(read, tip.number)
+  await checkCurrent(read, tip)
   const observations = []
   for (const { height, tx, hash } of [supply, withdrawal]) {
     const block = await read('eth_getBlockByNumber', hex(height), false)

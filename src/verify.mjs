@@ -1,4 +1,6 @@
 import { browserComponent, runProofs, sameProofs, second } from './proof-run.mjs'
+import { services } from './services.mjs'
+import { complete, partial } from './third.mjs'
 import { execFile } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -44,7 +46,7 @@ try {
     }),
     deployment: o['eth-rpc'] && (async campaign => {
       const live = await deploymentFrom(o['eth-rpc'], local('policy/hub-deployment.json'))
-      if (campaign === second) {
+      if ([second, 'HUB-CHECK-3'].includes(campaign)) {
         let value = null
         if (o.replay) {
           try {
@@ -54,22 +56,23 @@ try {
         }
         live.components[browserComponent.component] = { category: browserComponent.category, value }
       }
+      if (campaign === 'HUB-CHECK-3') Object.assign(live.components, (await services()).components)
       return live
     }),
     replay: o.replay && ((catalog, attempts) => {
-      const path = catalog.campaignId === 'HUB-CHECK-1' ? 'reports/HUB-R0001/data/catalog.json' : 'catalog/hub.json'
+      const path = catalog.campaignId === 'HUB-CHECK-1' ? 'reports/HUB-R0001/data/catalog.json' : catalog.campaignId === second ? 'reports/HUB-R0002/data/catalog.json' : 'catalog/hub.json'
       const own = readFileSync(new URL(path, root))
       if (digest(canonical(catalog)) !== digest(own)) throw new Error('This copy of the tools belongs to another campaign')
       return sameResults(replay(root, path).attempts, attempts)
     }),
-    proofs: o.replay && ((catalog, attempts, files) => sameProofs(catalog, runProofs(catalog), attempts, files)),
+    proofs: o.replay && (async (catalog, attempts, files) => sameProofs(catalog, await runProofs(catalog), attempts, files)),
     history: o.archive && (() => {
       const { history, problems } = audit(resolve(o.archive), checkpoint)
       return { ...history, problems: problems.length }
     })
   }
   const result = await verifyEvidence(read('manifest.json'), policy, adapters)
-  const code = exitCode(result, required)
+  const code = exitCode(result, required) || (!o.require && result.reportId === 'HUB-R0003' && !complete(result) && !partial(result) ? 2 : 0)
   if (o.json) process.stdout.write(JSON.stringify({ ...result, exitCode: code }, null, 2) + '\n')
   else {
     console.log(`Report ${result.reportId ?? 'not readable'}`)
@@ -84,9 +87,10 @@ try {
         console.log(`Controls credited within the tested examples — ${Object.entries({ passed: 0, ...count }).map(([k, n]) => `${n} ${k}`).join(', ')}.`)
       } else console.log('Control totals require matching integrity, provenance and replay. See the verification results above.')
     }
+    if (result.reportId === 'HUB-R0003' && partial(result)) console.log('This is a PARTIAL report. Its files and records match, but some checks have no evidence yet.')
     for (const text of result.limitations) console.log(`The report states a limit: ${JSON.stringify(text).replace(/[^\x20-\x7e]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}`)
     if (result.drift?.reassess.length) console.log(`Check again: ${result.drift.reassess.join(', ')}`)
-    console.log('The receipt and deployment checks use your chosen RPCs. The second campaign also uses fixed public providers and the Kylix app for proof replay.')
+    console.log('The receipt and deployment checks use your chosen RPCs. Later campaigns also use fixed public providers and the Kylix app for proof replay.')
   }
   process.exitCode = code
 } catch (error) {

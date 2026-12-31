@@ -8,8 +8,15 @@ export async function snapshot(rpc, { chainId, reads }) {
   const at = block?.number, height = Number(at), observedAt = Number(block?.timestamp)
   if (!/^0x[0-9a-f]+$/.test(at) || !Number.isSafeInteger(height) || !Number.isSafeInteger(observedAt) || observedAt <= 0 || !block.hash) throw new Error('The RPC returned an incomplete block')
   const components = {}
+  // Two values can come from one answer, such as the limits and the risk settings of a pool. Ask once, so they cannot come from two different answers.
+  const answers = new Map()
+  const once = (method, params) => {
+    const key = JSON.stringify([method, params])
+    if (!answers.has(key)) answers.set(key, rpc(method, params))
+    return answers.get(key)
+  }
   await inGroups(reads, 6, async read => {
-    try { components[read.component] = { category: read.category, value: await value(rpc, read, at) } } catch { components[read.component] = { category: read.category, value: null } }
+    try { components[read.component] = { category: read.category, value: await value(once, read, at) } } catch { components[read.component] = { category: read.category, value: null } }
   })
   const again = await rpc('eth_getBlockByNumber', [at, false])
   if (again?.hash !== block.hash) throw new Error('The finalized block changed during the read')

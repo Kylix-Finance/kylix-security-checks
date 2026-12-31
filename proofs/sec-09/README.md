@@ -2,9 +2,9 @@
 
 Tokens have a smallest unit, so Kylix must round. This proof tests **SEC-09**: *rounding stays within approved asset precision, and remainders are accounted for.* It runs the contract code that is live on Polkadot Hub, on your own computer.
 
-**Result on 27 December 2026: every test passed.** In each deposit, loan, repayment and withdrawal, rounding cost the person at most one transferable unit. In the pool's totals, every remainder was in its rounding buffer.
+**Result on 31 December 2026, on the lending code active since Hub block 25,073,686: every test passed.** In each deposit, loan, repayment and withdrawal, rounding cost the person at most one transferable unit. In the pool's totals, every remainder was in its rounding buffer.
 
-The local rounding result is included in [HUB-R0002](../../reports/HUB-R0002/README.md). The first report [HUB-R0001](../../reports/HUB-R0001/README.md) covered models only.
+[HUB-R0002](../../reports/HUB-R0002/README.md) includes this result for the earlier code. The new result is not in a signed report yet. The first report [HUB-R0001](../../reports/HUB-R0001/README.md) covered models only.
 
 ## Repeat it
 
@@ -18,10 +18,10 @@ npm run sec-09
 
 It takes about six minutes, plus the first download. The last line must start with `PASSED`. The command:
 
-1. reads 11 Kylix contracts from the newest final block on Hub, and checks that their code is the code in report HUB-R0001
+1. reads 11 Kylix contracts from the newest final block on Hub, and checks that their code is the reviewed code listed in [core.json](../core.json)
 2. checks that the test uses the same pool settings as Hub. Two things differ: in the test, the caps are open and all three pools are active. The command does not compare those two
 3. runs 256 random histories of 40 steps, one fixed history of 5,000 steps, and three tests in which lenders lose everything. After each one, everybody repays and leaves
-4. puts seven rounding bugs into copies of the code, one at a time. The tests must notice each one
+4. puts eight rounding bugs into copies of the code, one at a time. The tests must notice each one
 
 If Kylix installs a newer version, the command stops and says so. The proof is only for the version it names.
 
@@ -44,7 +44,7 @@ The test calculates every expected amount and share itself, and keeps its own re
 | After every step | Cash plus loans equals deposits plus reserves plus buffer. Kylix really holds that cash. The people who stay, the liquidator and the newest temporary borrower or visitor own the calculated shares, and their wallets hold the calculated money. The others are checked when they leave and again at the end. The settings are the same as at the start. No pool has changed without a reason that the test calculated |
 | After everybody leaves | The money left is exactly the reserves plus the buffer, and the 0.01 USDC or USDt that Kylix keeps in the account for Hub |
 
-Some borrowers have two loans or two collaterals, and some collateral is in the same asset as the loan. Some losses happen while an earlier liquidator still has collateral in the pool.
+An account can owe only one asset at a time. When a borrower asks for a loan in a second asset, Kylix must refuse it and nothing may change. Some borrowers have two collaterals, and some collateral is in the same asset as the loan. Some losses happen while an earlier liquidator still has collateral in the pool.
 
 The last two rows are checked after each step or history. The number 20 is not about them.
 
@@ -58,9 +58,10 @@ Interest and losses are shared through one number for the whole pool. Rounding t
 
 - **Tests are not a mathematical proof.** They try many cases, not all of them.
 - **No human has audited the code.** AI models wrote and reviewed this proof for Kylix.
+- **It does not show that every rounding instruction is right.** The instruction that rounds up is in five of the contracts. When it is wrong in one of the two contracts that calculate the booked amounts, the tests notice. When it is wrong in `claims`, `operations` or `settlement`, they do not. An earlier version of this test changed all five at once, which hid that.
 - **It does not check which interest rate Kylix chooses,** only that the rate is between 3% and 80% a year and that the interest follows from it.
 - The code runs in a standard Ethereum test program, not in Hub's own. The accounts, amounts, prices and tokens are invented. The test tokens always transfer the exact amount.
-- Both price sources always agree in the test. One separate account does all liquidations, so nobody liquidates their own loan. Repayments are offered in whole transferable units. To reach a loss without a liquidation, the test first tells Kylix to treat the collateral as worthless, which on Hub needs a governance decision.
+- Both price sources always agree in the test. One separate account does all liquidations, so nobody liquidates their own loan. Repayments are offered in whole transferable units. Governance can no longer tell Kylix to treat a deposit as worthless, and the test checks that Kylix refuses it. To still check the arithmetic of a loss without a liquidation, the test changes that stored setting in its own copy. Nobody can do that on Hub.
 - When a pool has too little cash for a withdrawal, another person in the test often deposits first. On Hub, you may have to wait until someone repays or deposits.
 - All pools and borrowing are open in the test. On Hub, they can be closed or limited.
 - The largest single deposit in the test is about 20 million tokens. Larger amounts are not tested. Neither are the limits that stop a pool when its numbers become extremely large.

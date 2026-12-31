@@ -80,6 +80,8 @@ interface Router {
 }
 
 interface Vm {
+    function record() external;
+    function accesses(address) external returns (bytes32[] memory reads, bytes32[] memory writes);
     function etch(address, bytes calldata) external;
     function store(address, bytes32, bytes32) external;
     function load(address, bytes32) external view returns (bytes32);

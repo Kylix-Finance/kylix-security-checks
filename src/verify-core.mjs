@@ -1,3 +1,4 @@
+import { third, previous } from './third.mjs'
 import { canonical, digest, parseStrict } from './canonical.mjs'
 import { validateCoverage } from './catalog.mjs'
 import { compareDeployment } from './deployment.mjs'
@@ -30,6 +31,10 @@ export async function verifyEvidence(manifestBytes, policy, adapters = {}) {
     return result
   }
   result.reportId = manifest.reportId
+  if (manifest.campaignId === third) {
+    result.manifestDigest = digest(manifestBytes)
+    result.catalogDigest = manifest.catalogDigest
+  }
   result.limitations = manifest.limitations
 
   // First, because the attempt count and the run's blocks are only the report's own words until this matches.
@@ -53,9 +58,13 @@ export async function verifyEvidence(manifestBytes, policy, adapters = {}) {
       if (catalogBytes && results) {
         const checked = checkReport(manifest, catalogBytes, results)
         const scope = checked.scope
+        if (manifest.reportId === 'HUB-R0003' || (scope.campaignId === third && manifest.reportId !== 'HUB-R9999')) {
+          if (scope.campaignId !== third || manifest.reportId !== 'HUB-R0003' || manifest.sequence !== 3 ||
+              manifest.previousManifestDigest !== previous || scope.expiry.approval !== 'approved') throw new Error('Wrong or unapproved third campaign')
+        }
         report = checked.report
         recorded = { catalogDigest: manifest.catalogDigest, attempts: manifest.attempts.count, attemptsDigest: manifest.attempts.digest, verified: [] }
-        for (const a of attested && scope.campaignId !== 'HUB-CHECK-2' ? report.attempts : []) if (a.evidenceKind !== 'model' && (await from('evidence', a, files)).value === true) recorded.verified.push(a.attemptId)
+        for (const a of attested && !['HUB-CHECK-2', 'HUB-CHECK-3'].includes(scope.campaignId) ? report.attempts : []) if (a.evidenceKind !== 'model' && (await from('evidence', a, files)).value === true) recorded.verified.push(a.attemptId)
         result.coverage = validateCoverage(scope, report, attested ? recorded : null)
         catalog = scope
         attempts = report.attempts
@@ -79,7 +88,7 @@ export async function verifyEvidence(manifestBytes, policy, adapters = {}) {
 
   if (catalog) {
     const replayed = await from('replay', catalog, attempts)
-    if (replayed.value === true && catalog.campaignId === 'HUB-CHECK-2') {
+    if (replayed.value === true && ['HUB-CHECK-2', 'HUB-CHECK-3'].includes(catalog.campaignId)) {
       const repeated = await from('proofs', catalog, attempts, files)
       if (Array.isArray(repeated.value)) {
         dimensions.reproducibility = match('replayed models and repeated public proof commands')
@@ -95,20 +104,23 @@ export async function verifyEvidence(manifestBytes, policy, adapters = {}) {
     else dimensions.reproducibility = unknown('local replay of the public cases', replayed.missing ?? 'Not replayed')
   }
 
+  // The clock comes after the read, so the time that the read took counts as age.
+  const live = await from('deployment', catalog?.campaignId)
   const clock = await from('now')
   const now = Number.isFinite(clock.value) ? clock.value : null
-  const live = await from('deployment', catalog?.campaignId)
   const headAge = now !== null && live.value ? now - live.value.observedAt : null
   const stale = !Number.isFinite(headAge) || headAge > policy.maxHeadAgeSeconds || headAge < -60
   if (catalog && live.value && !stale) {
     result.drift = { block: live.value.block, ...compareDeployment(manifest.release, live.value, catalog) }
     for (const [name, isCode] of [['code', true], ['configuration', false]]) {
       const own = list => list.filter(c => (c.category === 'contract-code') === isCode).map(c => c.component)
-      const changed = own(result.drift.changed), open = own(result.drift.unknown)
+      // A service that the report itself lists as not measured cannot differ from it. Its controls stay unconfirmed.
+      const unmeasured = catalog.campaignId === third ? result.drift.unknown.filter(u => u.category === 'service-configuration' && !manifest.release.some(r => r.component === u.component)) : []
+      const changed = own(result.drift.changed), open = own(result.drift.unknown.filter(u => !unmeasured.includes(u)))
       const recorded = manifest.release.some(r => (r.category === 'contract-code') === isCode)
       const source = `Hub block ${live.value.block}`
       dimensions[name] = changed.length ? mismatch(source, `Changed since the report: ${changed.join(', ')}`)
-        : !recorded ? unknown(source, 'The report recorded no values') : open.length ? unknown(source, `Could not compare: ${open.join(', ')}`) : match(source)
+        : !recorded ? unknown(source, 'The report recorded no values') : open.length ? unknown(source, `Could not compare: ${open.join(', ')}`) : isCode || !unmeasured.length ? match(source) : { ...match(source), reason: `The recorded values match. Not measured: ${unmeasured.map(u => u.component).join(', ')}` }
     }
   } else {
     const reason = !catalog ? 'The scope could not be read' : live.value ? 'The RPC is behind' : live.missing
@@ -119,6 +131,20 @@ export async function verifyEvidence(manifestBytes, policy, adapters = {}) {
     : now < seconds(manifest.observedAt) ? mismatch('report', 'The assessment is dated in the future')
     : !catalog ? unknown('results.json', 'The dates of the checks could not be read') : match('report')
 
+  if (catalog?.campaignId === third && result.coverage) {
+    const affected = new Set(result.drift ? [...result.drift.unconfirmed, ...result.drift.reassess] : catalog.controls.map(c => c.id))
+    const c = result.coverage
+    for (const item of c.controls) {
+      if (item.state !== 'passed') continue
+      if (affected.has(item.id) || item.withheld || !attested || dimensions.reproducibility.status !== 'match' ||
+          dimensions.integrity.status !== 'match' || dimensions.freshness.status !== 'match') {
+        item.state = 'partial'
+        c.counts.controlStates.passed--
+        c.counts.controlStates.partial++
+        c.publicCoverage = 'partial'
+      }
+    }
+  }
   const kept = await from('history')
   if (!kept.value) dimensions.history = unknown('archive and checkpoint', kept.missing ?? 'No archive was given')
   else {

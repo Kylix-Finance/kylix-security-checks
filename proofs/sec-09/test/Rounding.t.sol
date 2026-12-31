@@ -54,9 +54,9 @@ contract RoundingTest {
     function setUp() public {
         string[11] memory names = ["administration", "claims", "math", "operations", "preferences", "risk-configuration", "settlement", "settlement-math", "implementation", "router", "proxy"];
         address[10] memory where = [
-            0xB4d389C7c1C5c822b1d28af854f7D8612fA4864a, 0xC61B77315CB92cEFB0B191ebD75E3109f299Ab4b, 0x27DDb8D7eE6958Baff0EedfB9C7C97f50b773964,
-            0x177FE8728E173a40Eee179De77df5CB35e569b77, 0x21b895015F987777aC019dB756cD2a459bE53885, 0xD4D6471C01CD8c814C563d8aB4235fb22983Fb18,
-            0x3337971E0c9A726f15dD14165b5164D407fb4BdF, 0x23BDb356619c97F8C795Cd2f64a32B3D3F55eA99, 0xb043D2a2E20EA447e86D78203E5f3181B5f1264b, ROUTER
+            0x2e430F138Af08583B5D2376f31a0C27564CD116a, 0xC61B77315CB92cEFB0B191ebD75E3109f299Ab4b, 0x27DDb8D7eE6958Baff0EedfB9C7C97f50b773964,
+            0x48da023509d2e117EfD4f44b2282CBe4DB4b5f22, 0x93d91b6B5A65B82A56E14Ff47b91d3B68833EAd5, 0xE2BFbcA5347B1a29f05274a9A9D93d3D3eD23133,
+            0x3337971E0c9A726f15dD14165b5164D407fb4BdF, 0x23BDb356619c97F8C795Cd2f64a32B3D3F55eA99, 0x6c6a091B7A4937C39399b312eC7EF09Cf0C8F216, ROUTER
         ];
         for (uint256 i; i < 10; ++i) vm.etch(where[i], code(names[i]));
         vm.warp(1_800_000_000);
@@ -308,11 +308,22 @@ contract RoundingTest {
         return floor((r.borrowLimit - r.debtHigh) * 9 / 10, one(a), push.price(a));
     }
 
+    /// An account may owe one asset at a time. A loan in another asset must be refused, and nothing may change.
+    function refuseSecond(address a, address who, uint256 x, Pool memory was) private {
+        vm.prank(who);
+        (bool ok, bytes memory why) = address(core).call(abi.encodeCall(core.borrow, (a, x, type(uint256).max, "", block.timestamp)));
+        require(!ok && keccak256(why) == keccak256(abi.encodeWithSignature("OutstandingDebt(address)", who)), "a second loan must be refused");
+        require(keccak256(abi.encode(was)) == keccak256(abi.encode(look(a))), "a refused loan changed the pool");
+        for (uint256 i; i < 3; ++i) check(assets[i], who);
+        done(Did.SecondLoan, a);
+    }
+
     function borrow(address a, address who, uint256 x) private returns (bool) {
         Pool memory was = look(a);
         x = min(x, min(was.l.cash, room(a, who)));
         x -= x % step_(a);
         if (x < least(a)) return false;
+        for (uint256 i; i < 3; ++i) if (assets[i] != a && own[assets[i]][who].debt != 0) { refuseSecond(a, who, x, was); return false; }
         uint256 mine = own[a][who].debt;
         uint256 had = wallet(a, who);
         vm.prank(who);
@@ -555,7 +566,6 @@ contract RoundingTest {
         address who; address d; address c;
         uint256 paid; uint256 burned; uint256 budget; // of the loan in d
         bool collaterals; // more than one
-        bool loans; // more than one
         bool closed; // no collateral remains, so every remaining loan becomes a loss
         uint256[3] claims; // collateral that the liquidator must receive
         Pool[3] was;
@@ -662,7 +672,6 @@ contract RoundingTest {
             k.paid = has + k.budget - wallet(d, LIQUIDATOR);
             price(c, normal(c));
             if (k.collaterals) done(Did.SecondCollateral, d);
-            if (k.loans) done(Did.SecondLoan, d);
         }
         finish(k);
     }
@@ -716,7 +725,7 @@ contract RoundingTest {
         finish(k);
     }
 
-    /// Half of the borrowers also have a second collateral, and half a second loan. Both are small.
+    /// Half of the borrowers also have a second collateral, and half ask for a second loan, which must be refused. Both are small.
     function secondAssets(Case memory k, uint256 path) private returns (address extra) {
         extra = k.c;
         address third = address(uint160(USDC) ^ uint160(USDT) ^ uint160(k.d) ^ uint160(k.c));
@@ -736,7 +745,7 @@ contract RoundingTest {
         if (draw(2) == 0) {
             uint256 x = least(third) * (1 + draw(8));
             if (look(third).l.cash < x * 2 + one(third)) supply(third, people[1], x * 4 + 10 * one(third));
-            if (usd(third, x) * 10 < loan && path != 1 && borrow(third, k.who, x)) k.loans = true;
+            if (usd(third, x) * 10 < loan) require(!borrow(third, k.who, x), "a borrower has two loans");
         }
     }
 
@@ -816,12 +825,24 @@ contract RoundingTest {
         require(works || (!ok && bytes4(why) == bytes4(keccak256("MinOutput(uint256,uint256)"))), "too small a payment is accepted");
     }
 
-    /// Governance marks the deposits as worthless, so all loans become a loss.
+    /// Governance could once mark a deposit as worthless, and so forgive a loan. The live code must refuse that.
+    /// The code that writes off such a loan is still there. To check its arithmetic, the test puts the old setting
+    /// directly into the storage of its own copy. Nobody can do that on Hub.
+    function markWorthless(address a, uint256 raw) private {
+        (bool ok, bytes memory why) = address(core).call(abi.encodeCall(core.setUnpricedDustRaw, (a, raw)));
+        require(!ok && keccak256(why) == keccak256(abi.encodeWithSignature("InvalidConfig()")), "governance can mark a deposit as worthless");
+        vm.record();
+        require(core.unpricedDustRaw(a) == 0, "a deposit is already worthless");
+        (bytes32[] memory reads,) = vm.accesses(address(core));
+        vm.store(address(core), reads[reads.length - 1], bytes32(raw));
+        require(core.unpricedDustRaw(a) == raw, "the test changed another setting");
+    }
+
     function absorb(Case memory k) private {
         for (uint256 i; i < 3; ++i) {
             address a = assets[i];
             uint256 x = own[a][k.who].deposit;
-            if (x != 0) core.setUnpricedDustRaw(a, (owed(x, k.was[i].l) / step_(a) + 1) * step_(a));
+            if (x != 0) markWorthless(a, (owed(x, k.was[i].l) / step_(a) + 1) * step_(a));
         }
         core.absorbBadDebt(k.who);
         for (uint256 i; i < 3; ++i) core.setUnpricedDustRaw(assets[i], 0);
@@ -1052,7 +1073,7 @@ contract RoundingTest {
             "deposit", "borrow", "repay part", "repay all", "withdraw part", "withdraw all", "close a leftover deposit", "interest",
             "collect reserves", "add capital", "liquidate", "liquidate the last collateral", "liquidate and write off", "write off a loan",
             "take out liquidated collateral", "close a leftover claim", "loss for lenders",
-            "liquidate with two collaterals", "liquidate with two loans", "take collateral in the asset of the loan", "loss while an old claim waits",
+            "liquidate with two collaterals", "refuse a loan in a second asset", "take collateral in the asset of the loan", "loss while an old claim waits",
             "take out a whole claim at once", "ordinary repayment that covers everything", "liquidate a whole small loan",
             "liquidate exactly the last collateral", "refuse to close a deposit of one unit", "refuse to close liquidated collateral of one unit", "withdraw all of one collateral with a loan", "save interest and change the reserve share", "save interest and change the rate curve"
         ];
