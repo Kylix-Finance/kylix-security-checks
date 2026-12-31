@@ -37,4 +37,4 @@ The capture used an isolated test build with invented quotes and balances. The p
 
 This is partial evidence for SEC-12. It cannot tell you what the wallet displayed, what happened between the sampled blocks, how many shares were credited or what another approval would do. The public check relies on the operator for the original planner capture. A passing run relies on the RPC answers.
 
-The check compares the lending proxy and its implementation with HUB-R0001 at the supply block and a recent finalized block. It stops if either differs. Other modules and settings are outside this comparison. This observation is included in [HUB-R0002](../../reports/HUB-R0002/README.md). No human audited the code.
+The check compares the lending proxy and its implementation with HUB-R0001 at the supply block, and with the current reviewed code at a recent finalized block. It stops if either differs. Other modules and settings are outside this comparison. This observation is included in [HUB-R0002](../../reports/HUB-R0002/README.md). No human audited the code.

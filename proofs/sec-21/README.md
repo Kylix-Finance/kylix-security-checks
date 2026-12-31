@@ -21,11 +21,22 @@ npm run sec-21
 
 Expect changes of 100000 and −100000 in the smallest units of USDC, then a line beginning with `PASSED`. The command reads one public endpoint by default. Set `HUB_SECOND_RPC` to a different provider's HTTPS Hub Ethereum RPC URL to compare two sets of answers. Historical state is required. Both endpoints could share infrastructure.
 
-The check reads the transaction, receipt, transfer event and balances at the end of the preceding and transaction blocks. It checks the lending proxy and implementation against HUB-R0001 at each transaction block and at a recent finalized block. A different balance change or a single extra share fails the check. Five altered copies must fail for the expected reasons.
+The check reads the transaction, receipt, transfer event and balances at the end of the preceding and transaction blocks. It checks the lending proxy and implementation against HUB-R0001 at each transaction block, and against the current reviewed code at a recent finalized block. A different balance change or a single extra share fails the check. Five altered copies must fail for the expected reasons.
+
+## DOT and USDt
+
+`node proofs/sec-21/assets.mjs` checks one deposit of each other asset, both on 30 December 2026.
+
+| Deposit | Hub block | Wallet | Contract | Pool cash | Fee in DOT |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [0.1 DOT](https://assethub-polkadot.subscan.io/tx/0x5e7c1885fc3322a1ffb42b1f2172aa87b6d0f659ff9ffbf1a0b90259f388c704) | 25,049,555 | −0.1 and the fee | +0.1 | +0.1 | 0.0183904 |
+| [0.1 USDt](https://assethub-polkadot.subscan.io/tx/0xf37c936a7b27fa358096d56dbdcbef3d81bc16d619f496f3827a1e1252148b6e) | 25,049,631 | −0.1 | +0.1 | +0.1 | 0.024032 |
+
+Hub also returned the 0.01 DOT that it had kept for the USDt approval, because the allowance ended at zero. Nine altered copies must fail. No withdrawal of DOT or USDt has been checked, so SEC-21 stays partial. These two deposits are not in a signed report yet.
 
 ## Limits
 
-This is partial evidence for SEC-21, included in [HUB-R0002](../../reports/HUB-R0002/README.md). Both snapshots for each action showed zero debt. We have not checked other assets, withdrawals constrained by collateral, other transactions within these blocks outside the Ethereum transaction list, or every contract setting. We rely on the RPC answers. Separate implementation tests are still required. No human audited the code.
+This is partial evidence for SEC-21. The two USDC transactions are included in [HUB-R0002](../../reports/HUB-R0002/README.md). All snapshots showed zero debt. We have not checked withdrawals constrained by collateral, other transactions within these blocks outside the Ethereum transaction list, or every contract setting. We rely on the RPC answers. Separate implementation tests are still required. No human audited the code.
 
 ## Did two providers see the same transactions?
 
@@ -39,4 +50,4 @@ The command asks Parity and Dwellir for the native Hub blocks containing the [ap
 
 This checks inclusion as reported by two providers. It does not verify consensus or compare execution results. Use the main SEC-21 command for receipts and balances. Native block hashes differ from the Ethereum block hashes for the same heights.
 
-For the separate local accounting tests on USDC, USDt and DOT, run `npm run sec-04`. That command checks the tokens received and cash booked on deposit and the reverse movements on withdrawal. It uses substitute tokens and local balances. The only live movements checked here are USDC.
+For the separate local accounting tests on USDC, USDt and DOT, run `npm run sec-04`. That command checks the tokens received and cash booked on deposit and the reverse movements on withdrawal. It uses substitute tokens and local balances.

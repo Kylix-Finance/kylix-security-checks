@@ -29,6 +29,14 @@ HUB-CHECK-2 has 24 controls and 25 cases. It reuses six models and runs 13 publi
 - The new verifier repeats the commands and compares the observations to their individual files. It credits the additional evidence only when the manifest is intact and GitHub confirms its provenance. A download failure or an incomplete run cannot produce a passing assessment. The operator records remain team observations, including the comparison of the active server to the reviewed build.
 - The assessment compares 45 chain measurements at two finalized blocks. It records the browser digest separately. It cannot rule out temporary changes between reads. Review a report again after a release, changed limits, a configuration change or an incident.
 
+## Third campaign
+
+HUB-CHECK-3 keeps the same 24 controls and the 25 earlier cases, and has 52 cases in total. It checks the lending code active since Hub block 25,073,686. On 31 December 2026 Kylix decided to publish it as a partial report, because some evidence is not available yet. For example, it has no verified loan on Hub.
+
+- **The label.** The first limit in a partial report starts with `PARTIAL REPORT`. It counts the cases with evidence and names every case without evidence and every service whose settings were not confirmed. The verifier builds the same sentence itself and refuses the report if one word differs.
+- **What must still match.** The files, the GitHub attestation, both Hub records and their order, the repeated proofs, the contract code, the recorded settings, the dates and the history. One failed case stops the publication.
+- **What does not count.** A control with a missing case is partial or pending. A control that depends on service settings does not pass while they are unconfirmed, even if its own cases passed. In HUB-R0002 such a control could pass, so SEC-22 can move from passed to partial without a new problem.
+
 ## Run the tests
 
 ```bash

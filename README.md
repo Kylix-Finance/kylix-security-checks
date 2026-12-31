@@ -4,6 +4,8 @@
 
 Explore how Kylix checks deposits, withdrawals and borrowing on Polkadot Hub. Each report shows what we observed and what still needs testing.
 
+> **The lending code changed on 30 December 2026, after the report below.** HUB-R0002 describes the earlier code, so its results do not carry over. We have run the local tests again on the current code. The USDC deposit and withdrawal on Hub took place before the change. Nothing about the current code is in a signed report yet. [What you can still verify](docs/verify.md#repeating-the-second-campaign)
+
 <!-- reports:start -->
 **[Read HUB-R0002 →](reports/HUB-R0002/README.md)** · [Report history](#report-history) · [Download offline HTML](https://github.com/Kylix-Finance/kylix-security-checks/releases/download/HUB-R0002/HUB-R0002.html)
 

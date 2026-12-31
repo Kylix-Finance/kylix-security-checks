@@ -1,8 +1,9 @@
 // Cross-check inclusion of the three public transactions in native Hub blocks.
 // These fixed historical calls use two-byte SCALE lengths. No generic decoder.
 import { strict as assert } from 'node:assert'
+import { fileURLToPath } from 'node:url'
 import { keccak_256 } from '@noble/hashes/sha3'
-import { approval, supply, reader, hex } from '../hub-usdc.mjs'
+import { approval, supply, reader, finalizedHeader, hex } from '../hub-usdc.mjs'
 
 const genesis = '0x68d56f15f85d3136970ec16946040bc1752654e906147f7e43e9d539d7c3de2f'
 const cases = [
@@ -25,10 +26,10 @@ function transactionHash(encoded) {
   return '0x' + Buffer.from(keccak_256(bytes.subarray(7))).toString('hex')
 }
 
-async function observe(url) {
+async function observe(url, cases) {
   const read = reader(url)
   assert.equal(await read('chain_getBlockHash', 0), genesis)
-  const tip = await read('chain_getHeader', await read('chain_getFinalizedHead'))
+  const tip = await finalizedHeader(read)
   assert.match(tip.number, /^0x[0-9a-f]+$/)
   const answers = []
   for (const [height, tx, hash] of cases) {
@@ -47,7 +48,14 @@ async function observe(url) {
   return answers
 }
 
-const first = await observe('https://polkadot-asset-hub-rpc.polkadot.io')
-const second = await observe('https://asset-hub-polkadot-rpc.n.dwellir.com')
-assert.deepEqual(second, first, 'native block agreement')
-console.log('PASSED: three transaction hashes in matching Hub blocks from two providers')
+// Both providers must return the same block, and it must hold the transaction exactly once.
+export async function included(wanted) {
+  const first = await observe('https://polkadot-asset-hub-rpc.polkadot.io', wanted)
+  const second = await observe('https://asset-hub-polkadot-rpc.n.dwellir.com', wanted)
+  assert.deepEqual(second, first, 'native block agreement')
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await included(cases)
+  console.log('PASSED: three transaction hashes in matching Hub blocks from two providers')
+}

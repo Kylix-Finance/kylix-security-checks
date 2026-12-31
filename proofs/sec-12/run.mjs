@@ -1,6 +1,6 @@
 import { checkPlans } from './plans.mjs'
 import { strict as assert } from 'node:assert'
-import { usdc, core, amount, approval, supply, hex, word, reader, checkCode, urls } from '../hub-usdc.mjs'
+import { usdc, core, amount, approval, supply, hex, word, reader, checkCode, checkCurrent, urls } from '../hub-usdc.mjs'
 
 async function observe(url) {
   const read = reader(url)
@@ -8,7 +8,7 @@ async function observe(url) {
   const tip = await read('eth_getBlockByNumber', 'finalized', false)
   assert.match(tip.number, /^0x[0-9a-f]+$/)
   assert.ok(BigInt(tip.number) >= supply.height, 'finalized height')
-  await checkCode(read, tip.number)
+  await checkCurrent(read, tip)
   await checkCode(read, hex(supply.height))
   const actions = []
   for (const { height, tx } of [approval, supply]) {
@@ -34,7 +34,7 @@ async function observe(url) {
     const data = '0x70a08231' + word(account)
     balances.push([await token(data, supply.height - 1), await token(data, supply.height)])
   }
-  console.log('Core matches HUB-R0001 at supply and finalized block', BigInt(tip.number).toString())
+  console.log('Core matches HUB-R0001 at supply and the current release at finalized block', BigInt(tip.number).toString())
   return { actions, allowances, balances }
 }
 

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 
 const load = file => JSON.parse(readFileSync(new URL(file, import.meta.url)))
 const record = load('./observations.json')
-const release = load('../sec-22/bf266940.json')
+const release = load('../sec-22/545c70b7.json')
 
 function check(r) {
   assert.equal(r.revision, release.source, 'release revision')
@@ -15,17 +15,21 @@ function check(r) {
   for (const c of r.cases) {
     assert.equal(c.initialWalletEnabled, false, 'wallet before recovery')
     assert.equal(c.initialSnapshots, 0, 'snapshot before recovery')
-    assert.equal(c.afterBlock, 24458994, 'replayed block')
+    assert.equal(c.afterBlock, 25074207, 'replayed block')
     assert.equal(c.afterWalletEnabled, true, 'wallet after recovery')
     assert.equal(c.walletCalls, 0, 'wallet calls')
     const timeout = c.scenario === 'manifest-throttled' ? 20000 : 10000
     assert.ok(Number.isInteger(c.restoredMs) && c.restoredMs > 0 && c.restoredMs <= timeout, 'recovery time')
   }
-  const reads = r.throttleReadsMs
-  assert.equal(reads.length, 4)
-  assert.equal(reads[0], 0)
-  assert.ok(reads.every((t, i) => Number.isInteger(t) && (!i || t >= reads[i - 1])), 'read order')
-  assert.ok(reads[2] < 2000 && reads[3] >= 12000, 'retry delay')
+  // The app may not repeat its own read within the delay. The record does not say which chart sent which chart request.
+  const reads = r.throttleReads
+  assert.equal(reads[0].ms, 0)
+  assert.ok(reads.every((x, i) => Number.isInteger(x.ms) && (!i || x.ms >= reads[i - 1].ms)), 'read order')
+  const app = reads.filter(x => x.requester === 'app'), charts = reads.filter(x => x.requester === 'chart')
+  assert.equal(app.length + charts.length, reads.length, 'known requester')
+  assert.equal(app.length, 2, 'app reads')
+  assert.equal(charts.length, 2, 'two chart requests')
+  assert.ok(app[1].ms - app[0].ms >= 12000, 'retry delay')
   return seconds
 }
 
@@ -34,7 +38,8 @@ for (const [label, change] of [
   ['wallet before recovery', r => { r.cases[0].initialWalletEnabled = true }],
   ['replayed block', r => { r.cases[1].afterBlock++ }],
   ['recovery time', r => { r.cases[2].restoredMs = 10001 }],
-  ['retry delay', r => { r.throttleReadsMs[3] = 11999 }],
+  ['retry delay', r => { r.throttleReads[3].ms = 11999 }],
+  ['two chart requests', r => { r.throttleReads.splice(2, 0, { requester: 'chart', ms: 1670 }) }],
   ['release result', r => { r.releaseCheck = 'incomplete' }],
 ]) {
   const copy = structuredClone(record)
@@ -43,4 +48,4 @@ for (const [label, change] of [
 }
 console.log('Seconds between service activation and release check record:', elapsed)
 for (const c of record.cases) console.log(c.scenario, c.restoredMs, 'ms')
-console.log('PASSED: saved release and browser recovery observations, five altered copies rejected')
+console.log('PASSED: saved release and browser recovery observations, six altered copies rejected')

@@ -235,3 +235,10 @@ test('a manifest cannot be built when a file it rests on is absent or different'
   assert.ok(catalog.expiry.maxAgeDays <= trust.maxAssessmentAgeDays)
   assert.ok(build(all)); assert.throws(() => build(without), /not listed/); assert.throws(() => build({ ...all, [first]: Buffer.from('[]') }), /not listed/)
 })
+test('the time that a slow deployment read takes counts as age', async () => {
+  for (const [delay, status] of [[0, 'match'], [170, 'match'], [190, 'unknown']]) {
+    let time = NOW
+    const out = await verifyEvidence(...published({ adapters: { now: () => time, deployment: () => { const seen = { ...live(), observedAt: NOW }; time += delay; return seen } } }))
+    assert.equal(out.dimensions.code.status, status, String(delay))
+  }
+})

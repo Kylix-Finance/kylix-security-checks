@@ -10,9 +10,9 @@ The command checks the origin against its recorded SHA-256 fingerprint, drops th
 
 ## How the comparison works
 
-At 22:07 UTC on 27 December 2026 the operator compared the active server executable and all 49 files in the package manifest with the reviewed release archive for revision `bf266940`. The operator checked the service configuration, the static directory and the browser file served publicly. The earlier observation for `1c7f53b5` describes the previous release.
+At 00:48 UTC on 31 December 2026 the operator compared the active server executable and all 49 files in the package manifest with the reviewed release archive for revision `545c70b7`. The operator checked the service configuration, the static directory and the browser file served publicly. The earlier observation for `1c7f53b5` in record.json describes an older release.
 
-The [record](bf266940.json) contains the source revision, the browser revision marker and SHA-256 fingerprints. The operator compared the checked-out Rust dependency lock with the one committed at that revision, the archive with the review record, and the server and browser files with the build outputs. The two file-set fingerprints each cover the concatenated lowercase SHA-256 strings of the 49 files in manifest order, without separators.
+The [record](545c70b7.json) contains the source revision, the browser revision marker and SHA-256 fingerprints. The operator compared the checked-out Rust dependency lock with the one committed at that revision, the archive with the review record, and the server and browser files with the build outputs. The two file-set fingerprints each cover the concatenated lowercase SHA-256 strings of the 49 files in manifest order, without separators.
 
 The command repeats the comparisons between recorded values and checks the browser file it receives now. It must reject eight altered fields and one changed browser file. Look for a final line starting with `PASSED`.
 
@@ -20,4 +20,4 @@ The command repeats the comparisons between recorded values and checks the brows
 
 Only the main browser file is fetched live. The remaining comparisons depend on the operator's dated observation. This does not independently rebuild private source, authenticate the record, check every file delivered to another browser or verify the current server process. A matching build can still contain mistakes.
 
-This observation is outside HUB-R0001. No human audited the code.
+This observation is not in a signed report yet. No human audited the code.

@@ -12,20 +12,14 @@ const rpc = process.env.HUB_ETH_RPC || 'https://eth-rpc.polkadot.io'
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const stop = message => { console.error(`FAILED: ${message}`); process.exit(1) }
 
-// name in the test, name in report HUB-R0001, address on Hub
+// The reviewed code of the current release: name in the test, component, address and SHA-256 of its code.
+const pinned = JSON.parse(readFileSync(new URL('../core.json', import.meta.url))).code
 const CODE = [
-  ['proxy', 'lending-core', '0xa6baaabb945fd417928c408f0572e02ef5089131'],
-  ['implementation', 'lending-core-implementation', '0xb043d2a2e20ea447e86d78203e5f3181b5f1264b'],
-  ['administration', 'core-administration', '0xb4d389c7c1c5c822b1d28af854f7d8612fa4864a'],
-  ['claims', 'core-claims', '0xc61b77315cb92cefb0b191ebd75e3109f299ab4b'],
-  ['math', 'core-math', '0x27ddb8d7ee6958baff0eedfb9c7c97f50b773964'],
-  ['operations', 'core-operations', '0x177fe8728e173a40eee179de77df5cb35e569b77'],
-  ['preferences', 'core-preferences', '0x21b895015f987777ac019db756cd2a459be53885'],
-  ['risk-configuration', 'core-risk-configuration', '0xd4d6471c01cd8c814c563d8ab4235fb22983fb18'],
-  ['settlement', 'core-settlement', '0x3337971e0c9a726f15dd14165b5164d407fb4bdf'],
-  ['settlement-math', 'core-settlement-math', '0x23bdb356619c97f8c795cd2f64a32b3d3f55ea99'],
-  ['router', 'oracle-router', '0x1c1d781d7c810d1864a178191ccaca586c67745b'],
-]
+  ['proxy', 'lending-core'], ['implementation', 'lending-core-implementation'], ['administration', 'core-administration'],
+  ['claims', 'core-claims'], ['math', 'core-math'], ['operations', 'core-operations'], ['preferences', 'core-preferences'],
+  ['risk-configuration', 'core-risk-configuration'], ['settlement', 'core-settlement'], ['settlement-math', 'core-settlement-math'],
+  ['router', 'oracle-router'],
+].map(([name, component]) => [name, component, pinned[component].address, pinned[component].sha256])
 const POOLS = { usdc: '0000053900000000000000000000000001200000', usdt: '000007c000000000000000000000000001200000', dot: '0'.repeat(40) }
 
 const call = async (method, params) => {
@@ -96,15 +90,10 @@ if (BigInt(await call('eth_chainId', [])) !== 420420419n) stop('this server is n
 const { number: block, hash, timestamp } = await call('eth_getBlockByNumber', ['finalized', false])
 if (![block, timestamp].every(value => /^0x[0-9a-f]+$/.test(value)) || !/^0x[0-9a-f]{64}$/.test(hash)) stop('the server gave an invalid block')
 if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 600) stop('the last final block of this server is more than 10 minutes old. Check the clock of your computer or use another server')
-const manifest = readFileSync(new URL('../../reports/HUB-R0001/data/manifest.json', import.meta.url))
-if (sha256(manifest) !== '63968178b5ed9826a34f9e50eb3bbe2ff573d9c90cf51360ee76fc7482685c26') stop('the copy of report HUB-R0001 was changed')
-const report = JSON.parse(manifest)
-const digests = {}
-JSON.stringify(report, (_, value) => { if (value?.category === 'contract-code') digests[value.component] = value.value; return value })
 const files = {}
-for (const [name, component, address] of CODE) {
+for (const [name, component, address, digest] of CODE) {
   files[name] = await call('eth_getCode', [address, block])
-  if (sha256(Buffer.from(files[name].slice(2), 'hex')) !== digests[`code-${component}`]) stop(`the code of ${component} is not the code in report HUB-R0001`)
+  if (sha256(Buffer.from(files[name].slice(2), 'hex')) !== digest) stop(`the code of ${component} is not the reviewed code`)
 }
 const [core, implementation] = [CODE[0][2], CODE[1][2]]
 const current = await call('eth_getStorageAt', [core, '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc', block])
@@ -128,6 +117,6 @@ const inNewFolder = (code, work, extra = {}) => {
     return work(folder)
   } finally { rmSync(folder, { recursive: true, force: true }) }
 }
-console.log(`   ${CODE.length} contracts at block ${Number(block)}, ${hash}\n   Their code is the code in report HUB-R0001`)
+console.log(`   ${CODE.length} contracts at block ${Number(block)}, ${hash}\n   Their code is the reviewed code of the current release`)
 
 export { block, hash, files, here, inNewFolder, stop, test }

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "campaignId": "HUB-CHECK-2",
+  "campaignId": "HUB-CHECK-3",
   "network": {
     "chainId": "420420419",
     "genesis": "68d56f15f85d3136970ec16946040bc1752654e906147f7e43e9d539d7c3de2f"
   },
   "revisions": {
-    "contracts": "ee050c3e30372e6af4e3a7d91bc84529cbf3bcaf"
+    "contracts": "eda20c61a84edef842f0d85fa518c14eae3ba199"
   },
   "expiry": {
     "maxAgeDays": 30,
@@ -552,6 +552,18 @@
       "fixture": "evidence/suite.json"
     },
     {
+      "id": "HUB-SEC-11-FUNDED",
+      "controls": [
+        "SEC-11"
+      ],
+      "title": "Upgrade of pools with deposits",
+      "expected": "In the upgrade that installed the current code, the pool records, contract balances, selected authorities and the position of the only depositor in three pools agree before and after.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
       "id": "HUB-SEC-12-HUB",
       "controls": [
         "SEC-12"
@@ -643,6 +655,318 @@
       "title": "Service recovery beyond the browser",
       "expected": "Recovery times and dependencies are measured across the services used by the app.",
       "evidenceKind": "operator-observation",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-01-TEST",
+      "controls": [
+        "SEC-01"
+      ],
+      "title": "Conservative values from two local prices",
+      "expected": "For two invented price pairs the local risk calculation uses 99.9 collateral, 75.075 debt and 74.925 borrowing capacity.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-01-HUB",
+      "controls": [
+        "SEC-01"
+      ],
+      "title": "Does Kylix use correct prices?",
+      "expected": "Hub prices match approved valuation rules and independent reference evidence.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-02-TEST",
+      "controls": [
+        "SEC-02"
+      ],
+      "title": "Repay during a price interruption and read the restored risk",
+      "expected": "With one synthetic price unavailable a risk quote fails, a 5 USDC repayment succeeds and restored prices show 70 USDC debt.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-02-OPS",
+      "controls": [
+        "SEC-02"
+      ],
+      "title": "Can I repay when a price is unavailable?",
+      "expected": "Price outages and recovery are visible, and actions that need no price stay available.",
+      "evidenceKind": "operator-observation",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-03-HUB",
+      "controls": [
+        "SEC-03"
+      ],
+      "title": "How do borrowing limits, repayment and interest behave?",
+      "expected": "Each approved debt amount stays within collateral capacity, and a refusal changes nothing.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-06-HUB",
+      "controls": [
+        "SEC-06"
+      ],
+      "title": "How do borrowing limits, repayment and interest behave?",
+      "expected": "Repayments and refunds match receipts and the resulting debt.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-07-TEST",
+      "controls": [
+        "SEC-07"
+      ],
+      "title": "Refuse a healthy liquidation and settle an eligible loan",
+      "expected": "A healthy position refuses liquidation. After an invented price drop a 20 USDC payment reduces debt to 55 and transfers a claim for 23.999999 USDt.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-08-TEST",
+      "controls": [
+        "SEC-08"
+      ],
+      "title": "Reject an unfunded token transfer and accept a funded deposit",
+      "expected": "An unfunded local USDC deposit is refused without changing cash, shares or balances. A funded deposit then succeeds.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-12-TEST",
+      "controls": [
+        "SEC-12"
+      ],
+      "title": "USDC and USDt allowance spending on local Core",
+      "expected": "Token, spender, amount and remaining allowance match the approved action. For each token double, supplying 100000 raw to the local Core proxy leaves 0, 0, 0 and 50000 from starting allowances of 0, 40000, 100000 and 150000 after replacing insufficient approvals.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-13-TEST",
+      "controls": [
+        "SEC-13"
+      ],
+      "title": "Does the wallet authorize the intended action?",
+      "expected": "Network, target, method, recipient and value match what the user confirmed.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-13-HUB",
+      "controls": [
+        "SEC-13"
+      ],
+      "title": "Does the wallet authorize the intended action?",
+      "expected": "Network, target, method, recipient and value match what the user confirmed.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-14-TEST",
+      "controls": [
+        "SEC-14"
+      ],
+      "title": "Does the wallet authorize the intended action?",
+      "expected": "Signed authorizations are bound to their owner, expire and work once.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-15-TEST",
+      "controls": [
+        "SEC-15"
+      ],
+      "title": "Who controls governance, staking and rewards?",
+      "expected": "Reward distributions stay within funded entitlements, and claims reconcile.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-15-HUB",
+      "controls": [
+        "SEC-15"
+      ],
+      "title": "Who controls governance, staking and rewards?",
+      "expected": "Reward distributions stay within funded entitlements, and claims reconcile.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-16-TEST",
+      "controls": [
+        "SEC-16"
+      ],
+      "title": "Who controls governance, staking and rewards?",
+      "expected": "Staked tokens and borrower benefits match eligible positions.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-16-HUB",
+      "controls": [
+        "SEC-16"
+      ],
+      "title": "Who controls governance, staking and rewards?",
+      "expected": "Staked tokens and borrower benefits match eligible positions.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-17-HUB",
+      "controls": [
+        "SEC-17"
+      ],
+      "title": "How do borrowing limits, repayment and interest behave?",
+      "expected": "Interest matches elapsed time and documented rounding.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-18-TEST",
+      "controls": [
+        "SEC-18"
+      ],
+      "title": "Who controls governance, staking and rewards?",
+      "expected": "Governance receipts, votes and execution match the approved authority.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-18-HUB",
+      "controls": [
+        "SEC-18"
+      ],
+      "title": "Who controls governance, staking and rewards?",
+      "expected": "Governance receipts, votes and execution match the approved authority.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-20-TEST",
+      "controls": [
+        "SEC-20"
+      ],
+      "title": "Compare immediate and delayed settlement at fixed time with zero reserves and two buffer amounts",
+      "expected": "At fixed time, immediate local settlements leave 8.125 USDC open. Delaying to the last tick gives a 9.444 USDC gross loss, zero reserves and a remaining loss of 9.444 or 7.444 with buffers of 0 or 2.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-21-TEST",
+      "controls": [
+        "SEC-21"
+      ],
+      "title": "Reconcile local DOT, USDC and USDt deposits and withdrawals",
+      "expected": "In local DOT and two token-double examples, wallet and pool changes on supply and withdrawal equal the booked amounts.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-23-TEST",
+      "controls": [
+        "SEC-23"
+      ],
+      "title": "Keep another depositor’s position intact during borrowing",
+      "expected": "Another local depositor keeps the same position, balances and remaining 3 USDC permission when a borrower takes a loan.",
+      "evidenceKind": "implementation-fixture",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-21-DOT",
+      "controls": [
+        "SEC-21"
+      ],
+      "title": "DOT deposit",
+      "expected": "The recorded deposit of 0.1 DOT, its fee, the shares and the pool cash match the booked amounts.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-21-DOT-OUT",
+      "controls": [
+        "SEC-21"
+      ],
+      "title": "DOT withdrawal",
+      "expected": "A finalized withdrawal of DOT, the shares and the pool cash match the booked amounts.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "unavailable",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-21-USDT",
+      "controls": [
+        "SEC-21"
+      ],
+      "title": "USDt deposit",
+      "expected": "The recorded deposit of 0.1 USDt, the shares, the remaining allowance and the pool cash match the booked amounts.",
+      "evidenceKind": "finalized-hub-observation",
+      "reproducibility": "public",
+      "dependsOn": [],
+      "fixture": "evidence/suite.json"
+    },
+    {
+      "id": "HUB-SEC-21-USDT-OUT",
+      "controls": [
+        "SEC-21"
+      ],
+      "title": "USDt withdrawal",
+      "expected": "A finalized withdrawal of USDt, the shares and the pool cash match the booked amounts.",
+      "evidenceKind": "finalized-hub-observation",
       "reproducibility": "unavailable",
       "dependsOn": [],
       "fixture": "evidence/suite.json"

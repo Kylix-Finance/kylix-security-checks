@@ -5,7 +5,7 @@ import { blake2AsHex } from '@polkadot/util-crypto'
 import { keccak_256 } from '@noble/hashes/sha3'
 import { HUB_GENESIS } from '../src/anchor.mjs'
 import { block, hash } from './sec-09/hub.mjs'
-import { core, reader, urls, hex, word } from './hub-usdc.mjs'
+import { core, reader, finalizedHeader, urls, hex, word } from './hub-usdc.mjs'
 
 const load = path => JSON.parse(readFileSync(new URL(path, import.meta.url)))
 const policy = load('../policy/hub-deployment.json')
@@ -66,7 +66,7 @@ export const resume = {
 // Only the pinned, historical native transactions below use this encoding.
 async function native(read, item) {
   assert.equal(await read('chain_getBlockHash', 0), '0x' + HUB_GENESIS)
-  const tip = await read('chain_getHeader', await read('chain_getFinalizedHead'))
+  const tip = await finalizedHeader(read)
   assert.ok(BigInt(tip.number) >= item.height)
   assert.equal(await read('chain_getBlockHash', item.height), item.native)
   const { block: b } = await read('chain_getBlock', item.native)
@@ -111,4 +111,4 @@ export async function resumed(read, previous, at) {
   assert.equal(await pause(read, previous), '0x' + word(1), 'risk paused')
   assert.equal(await pause(read, at), '0x' + word(0), 'normal')
 }
-export { pause }
+export { pause, timelock, selector, keccak }

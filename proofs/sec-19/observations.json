@@ -1,52 +1,64 @@
 {
-  "date": "2026-12-27",
-  "browser": "cb94b9b0b0d3ec155a7429eaf837e488411057bcd0a0c8a8158c4e6022c7dadb",
-  "revision": "bf2669406db5a14ba61e43ae6c2a1b755cf12b62",
-  "serviceActive": "2026-12-27T19:18:47Z",
-  "afterReleaseCheck": "2026-12-27T22:07:06Z",
+  "date": "2026-12-31",
+  "browser": "d5d572a16dde800bf164012ea0882ece6a3400ed58a6960e563f3d7a7ffabbd1",
+  "revision": "545c70b79566997fb7cc17dadb59af6948067625",
+  "serviceActive": "2026-12-30T15:10:25Z",
+  "afterReleaseCheck": "2026-12-31T00:48:32Z",
   "releaseCheck": "passed",
   "cases": [
     {
       "scenario": "offline",
-      "restoredMs": 5313,
+      "restoredMs": 4957,
       "initialWalletEnabled": false,
       "initialSnapshots": 0,
-      "afterBlock": 24458994,
+      "afterBlock": 25074207,
       "afterWalletEnabled": true,
       "walletCalls": 0
     },
     {
       "scenario": "runtime-offline",
-      "restoredMs": 5312,
+      "restoredMs": 5429,
       "initialWalletEnabled": false,
       "initialSnapshots": 0,
-      "afterBlock": 24458994,
+      "afterBlock": 25074207,
       "afterWalletEnabled": true,
       "walletCalls": 0
     },
     {
       "scenario": "manifest-offline",
-      "restoredMs": 5308,
+      "restoredMs": 3911,
       "initialWalletEnabled": false,
       "initialSnapshots": 0,
-      "afterBlock": 24458994,
+      "afterBlock": 25074207,
       "afterWalletEnabled": true,
       "walletCalls": 0
     },
     {
       "scenario": "manifest-throttled",
-      "restoredMs": 15346,
+      "restoredMs": 13497,
       "initialWalletEnabled": false,
       "initialSnapshots": 0,
-      "afterBlock": 24458994,
+      "afterBlock": 25074207,
       "afterWalletEnabled": true,
       "walletCalls": 0
     }
   ],
-  "throttleReadsMs": [
-    0,
-    187,
-    188,
-    15025
+  "throttleReads": [
+    {
+      "requester": "app",
+      "ms": 0
+    },
+    {
+      "requester": "chart",
+      "ms": 1666
+    },
+    {
+      "requester": "chart",
+      "ms": 1671
+    },
+    {
+      "requester": "app",
+      "ms": 15248
+    }
   ]
 }

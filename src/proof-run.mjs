@@ -1,16 +1,21 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { canonical, digest, parseStrict } from './canonical.mjs'
+import { recoveryEvidence } from './services.mjs'
+import { third, preserve } from './third.mjs'
 import { suiteBytes } from './suite.mjs'
 
 // This list is local to the reviewed checkout. Never run commands, URLs or paths
 // from a report, including one with a valid signature.
 const root = new URL('../', import.meta.url)
 const read = path => readFileSync(new URL(path, root))
-const browser = parseStrict(read('proofs/sec-22/bf266940.json'))
+const browser = parseStrict(read('proofs/sec-22/545c70b7.json'))
 const recovery = parseStrict(read('proofs/sec-19/observations.json'))
 const kinds = { TEST: 'implementation-fixture', HUB: 'finalized-hub-observation', OPS: 'operator-observation' }
+Object.assign(kinds, { DOT: kinds.HUB, USDT: kinds.HUB, FUNDED: kinds.HUB })
 const tests = {
   '03': ['borrowLimit'],
   '04': ['withdrawDOT', 'withdrawUSDC', 'withdrawUSDt', 'collateralLimit'],
@@ -32,40 +37,75 @@ const plan = [
   ['19', 'OPS'], ['22', 'OPS']
 ]
 const idOf = ([id, type]) => 'HUB-SEC-' + id + '-' + type
+const actions = { '01': 'valuation', '02': 'priceRecovery', '07': 'liquidation', '08': 'rejectedTransfer', '12': 'allowances', '21': 'movements', '23': 'otherDepositor' }
 const pendingId = 'HUB-SEC-19-SERVICES'
+// Finalized records that exist since 29 and 30 December.
+const fundedId = 'HUB-SEC-11-FUNDED'
+const assetIds = { DOT: 'HUB-SEC-21-DOT', USDt: 'HUB-SEC-21-USDT' }
+const operatorFiles = new Map([
+  [pendingId, 'evidence/recovery.json'],
+  ['HUB-SEC-02-OPS', 'evidence/outage.json']
+])
+
+function operatorEvidence(c) {
+  const record = parseStrict(read(operatorFiles.get(c.id)))
+  assert.equal(c.reproducibility, record === null ? 'unavailable' : 'public')
+  return record === null ? null : recoveryEvidence(record, browser.builtBrowser, undefined, c.controls[0])
+}
+
 export const second = 'HUB-CHECK-2'
 export const firstManifest = '63968178b5ed9826a34f9e50eb3bbe2ff573d9c90cf51360ee76fc7482685c26'
 export const browserComponent = { component: 'browser-wasm', category: 'wallet-build', value: browser.builtBrowser }
 
 export function checkSuite(catalog) {
-  assert.equal(catalog.campaignId, second)
-  const input = suiteBytes()
-  assert.equal(input, read('evidence/suite.json').toString(), 'Rebuild and review the proof suite after a change')
-  const cases = catalog.cases.filter(c => c.evidenceKind !== 'model')
-  assert.deepEqual(cases.map(c => c.id).sort(), [...plan.map(idOf), pendingId].sort(), 'Unexpected proof selection')
+  const historical = catalog.campaignId === second
+  const input = historical ? read('evidence/second.json').toString() : suiteBytes()
+  if (historical) {
+    assert.equal(digest(canonical(catalog)), '217a0df929898157c8d5ca6ec2d933a9416bfe23a75ce78d629ccfa96ad1f6dc')
+    // The proof files of HUB-R0002 are in the Git tag HUB-R0002. The files here belong to the code that replaced it.
+  } else {
+    preserve(catalog)
+    assert.equal(input, read('evidence/suite.json').toString(), 'Rebuild and review the proof suite after a change')
+  }
+  const cases = catalog.cases.filter(c => c.evidenceKind !== 'model' && (historical || c.reproducibility === 'public' || operatorFiles.has(c.id)))
+  assert.deepEqual(cases.map(c => c.id).sort(), [...plan.map(idOf), ...(historical ? [pendingId] : operatorFiles.keys()), ...(historical ? [] : [fundedId, ...Object.values(assetIds), ...[...Object.keys(actions), '20'].map(id => idOf([id, 'TEST']))])].sort(), 'Unexpected proof selection')
   for (const c of cases) {
     const [, , id, type] = c.id.split('-')
     assert.deepEqual(c.controls, ['SEC-' + id])
     assert.equal(c.evidenceKind, type === 'SERVICES' ? kinds.OPS : kinds[type])
-    assert.equal(c.reproducibility, c.id === pendingId ? 'unavailable' : 'public')
+    if (!historical && operatorFiles.has(c.id)) operatorEvidence(c)
+    else assert.equal(c.reproducibility, c.id === pendingId ? 'unavailable' : 'public')
     assert.deepEqual(c.fixture, { path: 'evidence/suite.json', sha256: digest(input), size: Buffer.byteLength(input) })
   }
 }
 
 // The historical checks use two native providers for inclusion. Ethereum
 // balances, settings and contract code come from one public Ethereum RPC.
-function run(id) {
-  const args = id === 'providers' ? ['proofs/sec-21/providers.mjs'] : ['proofs/sec-' + id + '/run.mjs']
+const scripts = { loss: 'proofs/third/loss.mjs', third: 'proofs/third/run.mjs', providers: 'proofs/sec-21/providers.mjs', assets: 'proofs/sec-21/assets.mjs' }
+
+async function run(id) {
+  const args = [scripts[id] ?? 'proofs/sec-' + id + '/run.mjs']
   if (id === '22') args.push('https://app.kylix.finance/')
-  const child = spawnSync(process.execPath, args, {
-    cwd: root, encoding: 'utf8', timeout: 2400000,
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, NO_COLOR: '1' }
-  })
-  // Raw diagnostics may contain provider or machine details. Never publish them.
-  if (child.status !== 0 || !child.stdout.trimEnd().split('\n').at(-1).startsWith('PASSED:')) {
-    throw new Error('Could not confirm public proof ' + id + '. Repeat its command locally.')
+  try {
+    const { stdout } = await promisify(execFile)(process.execPath, args, {
+      cwd: root, encoding: 'utf8', timeout: 2400000, maxBuffer: 1 << 26,
+      env: { PATH: process.env.PATH, HOME: process.env.HOME, NO_COLOR: '1' }
+    })
+    if (stdout.trimEnd().split('\n').at(-1).startsWith('PASSED:')) return stdout
+  } catch (error) {
+    // Raw diagnostics may contain provider or machine details. Never publish them. PROOF_LOGS keeps them in a local folder.
+    if (process.env.PROOF_LOGS) writeFileSync(join(process.env.PROOF_LOGS, id + '.log'), `${error.stdout}\n${error.stderr}\n${error.code} ${error.signal}`)
   }
-  return child.stdout
+  throw new Error('Could not confirm public proof ' + id + '. Repeat its command locally.')
+}
+
+// The proofs are independent. The first one also gets the test tools, so it runs alone.
+async function runAll(ids, width = 3) {
+  const logs = new Map(), queue = [...ids]
+  const next = async () => { const id = queue.shift(); logs.set(id, await run(id)) }
+  await next()
+  await Promise.all(Array.from({ length: width }, async () => { while (queue.length) await next() }))
+  return logs
 }
 
 // Retain the reproducible observations, leaving out changing head heights,
@@ -84,9 +124,9 @@ export function observations(runOne) {
       observed = { tests: names }
       if (id === '09') {
         assert.match(log, /\[PASS\] testFuzz_everyRemainderIsSmallAndAccountedFor\(uint256\) \(runs: 256,/)
-        assert.match(log, /PASSED: 6 tests on the live code, and 7 of 7 bugs noticed/)
+        assert.match(log, /PASSED: 6 tests on the live code, and 8 of 8 bugs noticed/)
         observed.roundingHistories = 256
-        observed.alteredCopiesRejected = 7
+        observed.alteredCopiesRejected = 8
       }
     } else if (type === 'HUB' && transfers[id]) {
       const blocks = transfers[id].map(height => {
@@ -127,9 +167,43 @@ export function observations(runOne) {
   return byId
 }
 
-export function runProofs(catalog) {
+export async function runProofs(catalog) {
   checkSuite(catalog)
-  return observations(run)
+  if (catalog.campaignId === second) throw new Error('HUB-R0002 covers the lending code before the upgrade at Hub block 25073686. Its live proofs cannot be repeated on the current code')
+  const logs = await runAll(['03', '09', 'loss', 'third', 'providers', 'assets', ...new Set(plan.map(([id]) => id).filter(id => !['03', '09'].includes(id)))])
+  return collectExamples(catalog, id => {
+    assert.ok(logs.has(id), 'Proof did not run: ' + id)
+    return logs.get(id)
+  })
+}
+
+export function collectExamples(catalog, runOne) {
+  const logs = new Map()
+  const once = id => { if (!logs.has(id)) logs.set(id, runOne(id)); return logs.get(id) }
+  const data = observations(once)
+  if (catalog.campaignId === third) {
+    const upgrade = once('11').match(/^Funded upgrade at block (\d+) (0x[0-9a-f]{64}) cash USDC (\d+) USDt (\d+) DOT (\d+) unchanged$/m)
+    assert.ok(upgrade, 'Missing funded upgrade')
+    data.set(fundedId, { height: Number(upgrade[1]), transaction: upgrade[2], cashRaw: { USDC: upgrade[3], USDt: upgrade[4], DOT: upgrade[5] } })
+    const deposits = [...once('assets').matchAll(/^(DOT|USDt) deposit at block (\d+) (0x[0-9a-f]{64}) raw amount (\d+) share change (\d+) fee (\d+)$/gm)]
+    assert.deepEqual(deposits.map(m => m[1]), ['DOT', 'USDt'])
+    for (const [, name, height, transaction, amount, shares, fee] of deposits) data.set(assetIds[name], { height: Number(height), transaction, amount, shares, fee })
+    for (const c of catalog.cases.filter(c => operatorFiles.has(c.id))) {
+      const record = operatorEvidence(c)
+      if (record !== null) data.set(c.id, record)
+    }
+    const loss = runOne('loss')
+    const tests = [...loss.matchAll(/^\[PASS\] (test_\w+)\(\)/gm)].map(m => m[1]).sort()
+    assert.deepEqual(tests, ['test_r3Delayed', 'test_r3DelayedWithBuffer', 'test_r3Immediate', 'test_settingsAreTheLiveOnes'])
+    data.set('HUB-SEC-20-TEST', { tests, ...lossAmounts(loss) })
+    const log = runOne('third')
+    const passed = [...log.matchAll(/^\[PASS\] test_(\w+)\(\)/gm)].map(m => m[1])
+    assert.deepEqual(passed.sort(), [...Object.values(actions), 'settingsAreTheLiveOnes'].sort())
+    for (const [id, name] of Object.entries(actions)) {
+      data.set(idOf([id, 'TEST']), { tests: ['test_' + name, 'test_settingsAreTheLiveOnes'] })
+    }
+  }
+  return data
 }
 
 const descriptions = {
@@ -140,6 +214,7 @@ const descriptions = {
 
 // Use exactly the same serialization when repeating a published observation.
 function repeated(c, data) {
+  assert.ok(data.has(c.id) && data.get(c.id) != null, 'Missing observation for ' + c.id)
   const path = 'evidence/' + c.id + '.json'
   const bytes = Buffer.from(canonical({ caseId: c.id, inputDigest: c.fixture.sha256, observed: data.get(c.id) }))
   const fields = {
@@ -155,8 +230,8 @@ function repeated(c, data) {
 export function addProofs(catalog, data, attempts, outputs) {
   for (const c of catalog.cases.filter(c => c.evidenceKind !== 'model')) {
     const a = attempts.find(r => r.caseId === c.id)
-    if (c.id === pendingId) {
-      Object.assign(a, { environment: 'Service measurements unavailable', command: 'No full service run', reason: 'Recovery across the full set of services has not been measured.' })
+    if (c.reproducibility === 'unavailable') {
+      Object.assign(a, { environment: 'Measurement unavailable', command: 'No verified measurement', reason: c.id === 'HUB-SEC-02-OPS' ? 'No verified price outage and repayment availability record.' : c.id === pendingId ? 'Recovery across the full set of services has not been measured.' : 'No reviewed collector for this case.' })
       continue
     }
     const { path, fields, bytes } = repeated(c, data)
@@ -171,7 +246,7 @@ export function sameProofs(catalog, data, attempts, files) {
     const rows = attempts.filter(r => r.caseId === c.id)
     if (rows.length !== 1) return null
     const [a] = rows
-    if (c.id === pendingId) {
+    if (c.reproducibility === 'unavailable') {
       if (a.result !== 'pending' || a.observed !== null || a.files.length || a.disclosure !== 'withheld') return null
       continue
     }
@@ -181,4 +256,17 @@ export function sameProofs(catalog, data, attempts, files) {
     verified.push(a.attemptId)
   }
   return verified
+}
+
+export function lossAmounts(log) {
+  const columns = ['paid', 'open', 'gross', 'reserves', 'buffer', 'net']
+  const rows = [...log.matchAll(/^\[PASS\] test_r3(\w+)\(\).*\nrawUSDC: (\d+(?:,\d+){5})$/gm)]
+  assert.equal(rows.length, 3)
+  const amounts = Object.fromEntries(rows.map(([, name, values]) => [name, values.split(',').map(Number)]))
+  assert.deepEqual(amounts, {
+    Immediate: [56875000, 8125000, 0, 0, 0, 0],
+    Delayed: [55556000, 0, 9444000, 0, 0, 9444000],
+    DelayedWithBuffer: [55556000, 0, 9444000, 0, 2000000, 7444000]
+  })
+  return { units: 'raw USDC', decimals: 6, elapsedSeconds: 0, priceTicks: 60, borrowed: 65000000, columns, amounts }
 }
