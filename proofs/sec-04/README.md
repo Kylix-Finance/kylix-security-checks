@@ -13,7 +13,7 @@ In a local copy of the lending code, a depositor puts in 100 USDC and borrows 30
 
 The second request must return the expected debt and limit with the refusal. The checked balances, shares and debt must stay unchanged. Separate examples withdraw part and then all of a debt-free deposit for USDC, USDt and DOT. The test calculates the shares to remove and compares them with the wallet and pool records. It checks the actual payment too.
 
-The [historical observation](../sec-21/README.md) checks a [0.1 USDC withdrawal at Hub block 24,730,299](https://blockscout.polkadot.io/tx/0xa424f21d45e72ed326d2c6b80d5acb606bebe58c4b347d6e730162c767b83867). The replay rejects five altered records, including an incorrect withdrawal share count. Set `HUB_SECOND_RPC` to another provider's HTTPS Hub Ethereum endpoint with historical state to compare two sets of answers. The default uses one public endpoint.
+The [historical observation](../sec-21/README.md) checks a [0.1 USDC withdrawal at Hub block 24,730,299](https://assethub-polkadot.subscan.io/tx/0xa424f21d45e72ed326d2c6b80d5acb606bebe58c4b347d6e730162c767b83867). The replay rejects five altered records, including an incorrect withdrawal share count. Set `HUB_SECOND_RPC` to another provider's HTTPS Hub Ethereum endpoint with historical state to compare two sets of answers. The default uses one public endpoint.
 
 ## What a pass means
 
