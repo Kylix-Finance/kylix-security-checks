@@ -11,6 +11,8 @@ Explore how Kylix checks deposits, withdrawals and borrowing on Polkadot Hub. Ea
 
 **This is a partial report.** Only 35 of its 52 cases have evidence, and it names every gap. It covers the lending code active since 30 December 2026. It shows no real loan, repayment, interest or withdrawal of DOT or USDt on Hub. Those were checked only in local tests. The deposits and the withdrawal it checked on Hub took place before that change.
 
+**The app changed after this report was signed.** The public app has served another browser file since 31 December 2026, so the report's live app checks no longer match. The signed report itself is unchanged. [What can still be verified](docs/verify.md#the-app-changed-after-hub-r0003)
+
 | Passed in the examples tested | Partially checked | Awaiting evidence |
 | :---: | :---: | :---: |
 | **11** | **8** | **5** |
