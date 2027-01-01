@@ -33,6 +33,10 @@ To check only some of them, add `--require integrity,reproducibility`. Add `--js
 
 **A genuine report can contain failed checks.** Read the case results too.
 
+## The app changed after HUB-R0003
+
+**The live app checks of HUB-R0003 no longer match.** The public app changed later on 31 December 2026, after the report was signed. The report recorded a browser file with SHA-256 `d5d572a16dde800bf164012ea0882ece6a3400ed58a6960e563f3d7a7ffabbd1`. The app now serves `de7215e2aabce5fbc6b2ef5dc00418423638a4b50a7f39a01429c494c99c324a`. The signed report itself is unchanged. Its files, attestation and Hub records can still be verified. The verifier now reports `configuration` as different and `reproducibility` as unknown for it, and names SEC-12, SEC-13, SEC-14 and SEC-22 as the checks to repeat. `npm run sec-22` with the public app address fails for the same reason. HUB-R0003 does not describe the app that is live now.
+
 ## Repeating the second campaign
 
 **The live tests of HUB-R0002 can no longer be repeated.** The lending code changed at Hub block 25,073,686 on 30 December 2026, and HUB-R0002 describes the code before that. Its files, attestation and Hub records can still be verified. The verifier now reports `code` and `configuration` as different and `reproducibility` as unknown for it. The app build has changed too. Its original proof files are in the Git tag `HUB-R0002`.
@@ -49,7 +53,7 @@ bash test/clean-machine.sh
 
 It downloads this repository again into an empty folder without an account and runs the tests. Then it makes a trial report, compares it with Hub, changes one result and requires the verifier to refuse it. The [Clean machine](https://github.com/Kylix-Finance/kylix-security-checks/actions/workflows/clean-machine.yml) workflow runs the same script on a new GitHub server after every change. Reading its log needs a free GitHub account, and GitHub deletes old logs.
 
-The trial omits the attestation and Hub records. Run `bash test/official-report.sh HUB-R0003` to download the latest signed release and check all ten dimensions. It is a partial report, so the verifier prints its label with every gap. For HUB-R0002 three dimensions can no longer match since the changes of 30 December: `code`, `configuration`, which includes the app build, and `reproducibility`. Install GitHub's `gh` tool. No login is required. Set `HUB_ETH_RPC` to choose the Ethereum endpoint used for the deployment comparison.
+The trial omits the attestation and Hub records. Run `bash test/official-report.sh HUB-R0003` to download the latest signed release and check all ten dimensions. It is a partial report, so the verifier prints its label with every gap. Since the app changed on 31 December 2026 the command ends with exit code 1 in its second step, because `configuration` no longer matches and the app proof can no longer be repeated. See [the note on HUB-R0003](#the-app-changed-after-hub-r0003). For HUB-R0002 three dimensions can no longer match since the changes of 30 December: `code`, `configuration`, which includes the app build, and `reproducibility`. Install GitHub's `gh` tool. No login is required. Set `HUB_ETH_RPC` to choose the Ethereum endpoint used for the deployment comparison.
 
 The current archive includes all three reports. The downloads of the first two predate the new checkpoint. To check HUB-R0002 against its own checkpoint, use `bash test/official-report.sh HUB-R0002 be3fccab3038222ead6ba49e4e0a4138d6c00abd`. For HUB-R0001 use `bash test/official-report.sh HUB-R0001 778b93da2781a17e6497f32707a95ced600b98a3`. These use the old checkpoints and still compare the live deployment and the expiry date. A later change or expiry can prevent a match.
 
